@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarEvents, monthDays, shiftMonth } from './month-calendar';
+import { calendarEvents, monthAveragePace, monthDays, sessionPaceSecondsPerKm, shiftMonth } from './month-calendar';
 import { totals } from './session-summary';
 import type { StoredSuggestion } from '../../types/coach-suggestion';
 const suggestion = (overrides: Partial<StoredSuggestion> = {}): StoredSuggestion => ({ id:'test', date:'2026-10-18', kind:'easy', durationSeconds:1800, createdAt:'2026-10-17T10:00:00Z', updatedAt:'2026-10-17T10:00:00Z', revision:1, expiresOn:'2026-10-26', state:'current', ...overrides });
@@ -20,5 +20,23 @@ describe('calendrier civil', () => {
     const before=JSON.stringify(records); const events=calendarEvents([],records,'2026-10-17');
     expect([...events.future.values()].flat().map(s=>s.id)).toEqual(['test','today']); expect(events.activities.size).toBe(0); expect(JSON.stringify(records)).toBe(before);
     expect(calendarEvents([],records,'2026-10-19').future.size).toBe(0);
+  });
+});
+describe('allures du calendrier', () => {
+  it('reprend l’allure enregistrée, sinon la calcule depuis la durée et la distance, sans en inventer', () => {
+    expect(sessionPaceSecondsPerKm({ averagePaceSecondsPerKm: 330, distanceMeters: 10000, durationSeconds: 3000 })).toBe(330);
+    expect(sessionPaceSecondsPerKm({ distanceMeters: 10000, durationSeconds: 3000 })).toBe(300);
+    expect(sessionPaceSecondsPerKm({ durationSeconds: 3000 })).toBeUndefined();
+    expect(sessionPaceSecondsPerKm({ distanceMeters: 0, durationSeconds: 3000 })).toBeUndefined();
+  });
+  it('pondère l’allure du mois par la distance et ignore les autres mois et les sorties sans distance', () => {
+    const sessions = [
+      { id: 'a', title: 'A', date: '2026-11-02', distanceMeters: 10000, durationSeconds: 3000 },
+      { id: 'b', title: 'B', date: '2026-11-20', distanceMeters: 5000, durationSeconds: 1800 },
+      { id: 'c', title: 'C', date: '2026-11-21', durationSeconds: 1200 },
+      { id: 'd', title: 'D', date: '2026-10-31', distanceMeters: 1000, durationSeconds: 100 },
+    ];
+    expect(monthAveragePace(sessions, '2026-11')).toEqual({ paceSecondsPerKm: 320, known: 2, total: 3 });
+    expect(monthAveragePace(sessions, '2026-09')).toEqual({ paceSecondsPerKm: undefined, known: 0, total: 0 });
   });
 });

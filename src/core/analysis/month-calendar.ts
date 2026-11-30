@@ -35,3 +35,20 @@ export function calendarEvents(sessions: readonly RunningSession[], suggestions:
   }
   return { activities, future };
 }
+/** Allure d’une sortie : valeur enregistrée, sinon durée / distance mesurées ; rien n’est inventé. */
+export function sessionPaceSecondsPerKm(session: Pick<RunningSession, 'averagePaceSecondsPerKm' | 'distanceMeters' | 'durationSeconds'>): number | undefined {
+  const stored = session.averagePaceSecondsPerKm;
+  if (stored !== undefined && Number.isFinite(stored) && stored > 0) return stored;
+  const { distanceMeters: distance, durationSeconds: duration } = session;
+  return distance !== undefined && Number.isFinite(distance) && distance > 0 && Number.isFinite(duration) && duration > 0 ? duration * 1000 / distance : undefined;
+}
+/** Allure moyenne du mois pondérée par la distance : durée totale / distance totale des sorties mesurées. */
+export function monthAveragePace(sessions: readonly RunningSession[], month: string) {
+  let distance = 0, duration = 0, known = 0, total = 0;
+  for (const session of sessions) if (validSessionDate(session.date) && session.date.startsWith(`${month}-`)) {
+    total++;
+    const d = session.distanceMeters, t = session.durationSeconds;
+    if (d !== undefined && Number.isFinite(d) && d > 0 && Number.isFinite(t) && t > 0) { distance += d; duration += t; known++; }
+  }
+  return { paceSecondsPerKm: known ? duration * 1000 / distance : undefined, known, total };
+}

@@ -1,4 +1,4 @@
-# runKLMrun — v1.6.3
+# runKLMrun — v1.7.0
 
 Application web gratuite et open source de suivi
 et de planification des entraînements de course à pied. Interface en français, responsive, sans compte,

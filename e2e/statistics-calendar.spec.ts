@@ -26,6 +26,8 @@ for(const width of [390,1280]) test(`calendrier, synchronisation et thèmes à $
  },databaseName);
  const calendar=page.getByRole('region',{name:'Calendrier mensuel'});
  await expect(calendar.getByRole('link')).toHaveCount(2);await expect(calendar).toContainText('◇ Suggestion du Coach');
+ await expect(calendar.getByRole('link',{name:/Sortie B/})).toContainText('● 7:30 /km');await expect(calendar.getByRole('link',{name:/Sortie A/})).toContainText('● Sortie réalisée');
+ await expect(calendar.getByTestId('calendar-month-pace')).toHaveText('Allure moyenne du mois : 7:30 /km (calculée sur 1 sortie sur 2, faute de distance pour les autres)');
  await expect(page.locator('.statistics-metrics')).toContainText('2');await expect(page.locator('.statistics-metrics')).toContainText('Données disponibles : 1/2');
  const snapshot=()=>other.evaluate(async databaseName=>{const path='/runKLMrun/src/storage/database-connection.ts';const {openDatabase}=await import(/* @vite-ignore */ path),db=await openDatabase(databaseName),records=await db.getAll('coachSuggestionsV2');db.close();return records;},databaseName);
  const before=await snapshot();

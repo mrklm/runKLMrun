@@ -1,5 +1,11 @@
 # Historique des versions
 
+## v1.7.0 — 2026-11-30 — Carte plein écran et allures du calendrier
+
+- Carte du parcours GPS : bouton « Plein écran » ; retour avec « Quitter le plein écran » ou la touche Échap. Zoom à la molette en plein écran uniquement.
+- Calendrier mensuel : chaque sortie affiche son allure moyenne à la place de « Sortie réalisée » (mention conservée faute de distance).
+- Allure moyenne du mois (durée totale / distance totale), en précisant les sorties sans distance.
+
 ## v1.6.3 — 2026-11-10 — Semelle de l’icône ajustée
 
 - Partie haute de la semelle redessinée d’après la maquette : bande continue du talon à la pointe, sous la tige, calée sur les traits du dessin.

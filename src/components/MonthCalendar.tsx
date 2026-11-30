@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { calendarEvents, monthDays, shiftMonth } from '../core/analysis/month-calendar';
-import { measure } from '../core/analysis/session-format';
+import { calendarEvents, monthAveragePace, monthDays, sessionPaceSecondsPerKm, shiftMonth } from '../core/analysis/month-calendar';
+import { measure, pace } from '../core/analysis/session-format';
 import { sessionHref } from '../core/analysis/session-detail';
 import { subscribeStorage } from '../storage/changes';
 import type { RunningSession } from '../types/session';
@@ -33,6 +33,7 @@ export function MonthCalendar({ sessions, today }: { sessions: RunningSession[];
     return () => { generation++; unsubscribe(); window.removeEventListener('focus', refresh); };
   }, [database]);
   const activities = useMemo(() => calendarEvents(sessions, [], today).activities, [sessions, today]);
+  const monthPace = useMemo(() => monthAveragePace(sessions, month), [sessions, month]);
   const label = new Date(`${month}-01T00:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return <section className="month-calendar" aria-labelledby="calendar-title">
     <h2 id="calendar-title">Calendrier mensuel</h2>
@@ -41,15 +42,17 @@ export function MonthCalendar({ sessions, today }: { sessions: RunningSession[];
       <h3 aria-live="polite">{label}</h3>
       <button type="button" aria-label="Mois suivant" disabled={month === '9999-12'} onClick={() => setMonth(m => shiftMonth(m, 1))}>→</button>
     </div>
-    <p className="calendar-legend">● Sortie réalisée · ◇ Suggestion du Coach. Le mois affiché est indépendant de la période statistique.</p>
+    <p className="calendar-legend">● Sortie réalisée, avec son allure moyenne · ◇ Suggestion du Coach. Le mois affiché est indépendant de la période statistique.</p>
+    {monthPace.total > 0 && <p className="calendar-month-pace" data-testid="calendar-month-pace">Allure moyenne du mois : <strong>{monthPace.paceSecondsPerKm === undefined ? '—' : pace(monthPace.paceSecondsPerKm)}</strong>
+      {monthPace.known === 0 ? <span> (aucune distance mesurée ce mois-ci)</span> : monthPace.known < monthPace.total && <span> (calculée sur {monthPace.known} sortie{monthPace.known > 1 ? 's' : ''} sur {monthPace.total}, faute de distance pour les autres)</span>}</p>}
     {error && <p role="status">Les perspectives du Coach n’ont pas pu être chargées.</p>}
     <div className="calendar-weekdays" aria-hidden="true">{weekdays.map(day => <span key={day}>{day.slice(0, 3)}.</span>)}</div>
     <ol className="calendar-days" aria-label={label}>
       {monthDays(month).map((date, index) => date ? <li key={date} className="calendar-day" aria-label={date.split('-').reverse().join('/')}>
         <time dateTime={date} aria-current={date === today ? 'date' : undefined}><span className="calendar-weekday">{weekdays[index % 7]} </span>{Number(date.slice(8))}</time>
-        {activities.get(date)?.map(session => <a className="calendar-activity" href={sessionHref(session.id)} key={session.id} aria-label={`Sortie réalisée : ${session.title}, ${date.split('-').reverse().join('/')}, ${calendarDuration(session.durationSeconds)}`}>
-          <strong>● Sortie réalisée</strong><span>{measure(session.distanceMeters, 'km', 1000)} · {calendarDuration(session.durationSeconds)}</span>
-        </a>)}
+        {activities.get(date)?.map(session => { const sessionPace = sessionPaceSecondsPerKm(session); return <a className="calendar-activity" href={sessionHref(session.id)} key={session.id} aria-label={`Sortie réalisée : ${session.title}, ${date.split('-').reverse().join('/')}, ${calendarDuration(session.durationSeconds)}${sessionPace === undefined ? '' : `, allure moyenne ${pace(sessionPace)}`}`}>
+          <strong>● {sessionPace === undefined ? 'Sortie réalisée' : pace(sessionPace)}</strong><span>{measure(session.distanceMeters, 'km', 1000)} · {calendarDuration(session.durationSeconds)}</span>
+        </a>; })}
         {projectionV2?.perspectives.filter(item=>item.date===date).map((item,index)=><div className="calendar-suggestion calendar-suggestion-v2" key={`${item.date}-${index}`} data-testid="calendar-suggestion-v2"><strong>◇ Suggestion du Coach</strong><span>{coachV2Labels.type[item.session.type]} · {calendarDuration(item.session.totalDurationSeconds)}</span></div>)}
       </li> : <li className="calendar-blank" aria-hidden="true" key={`blank-${index}`} />)}
     </ol>

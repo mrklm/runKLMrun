@@ -59,6 +59,15 @@ for (const width of [390, 1280]) test(`carte automatique, segments, formulaires 
     expect(box.x).toBeGreaterThanOrEqual(frame.x); expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
     expect(box.y).toBeGreaterThanOrEqual(frame.y); expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
   }
+  const fullscreen = map.getByRole('button', { name: 'Plein écran', exact: true });
+  await fullscreen.click();
+  await expect(map).toHaveClass(/session-map-frame-fullscreen/);
+  await expect.poll(async () => (await map.locator('.leaflet-container').boundingBox())!.height).toBeGreaterThanOrEqual(899);
+  await page.keyboard.press('Escape');
+  await expect(map).not.toHaveClass(/session-map-frame-fullscreen/);
+  await map.getByRole('button', { name: 'Plein écran', exact: true }).click();
+  await map.getByRole('button', { name: 'Quitter le plein écran', exact: true }).click();
+  await expect(map.getByRole('button', { name: 'Plein écran', exact: true })).toBeVisible();
   const original = (await map.locator('.leaflet-container').elementHandle())!;
   const feeling = page.getByRole('region', { name: 'Bilan de votre séance', exact: true });
   await feeling.getByLabel('Effort perçu (facultatif)').selectOption('2');
