@@ -1,5 +1,10 @@
 # Historique des versions
 
+## v1.7.2 — 2026-12-06 — Cadrage de la carte plus robuste
+
+- Tant que la carte n’a été ni zoomée ni déplacée, elle se recadre sur le parcours à chaque changement de taille : une carte cadrée trop tôt, encore minuscule, ne reste plus à l’échelle mondiale.
+- Dès que vous zoomez ou déplacez la carte, votre réglage est conservé, y compris en plein écran.
+
 ## v1.7.1 — 2026-12-06 — Cadrage de la carte
 
 - La carte s’ouvre centrée sur le parcours : les points GPS isolés à plus de 500 km du reste du tracé (position 0° / 0° avant l’accroche GPS, saut aberrant) ne sont plus affichés ni pris en compte dans le cadrage ; un message les signale et les mesures enregistrées ne sont pas modifiées.

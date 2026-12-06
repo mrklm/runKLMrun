@@ -14,19 +14,21 @@ const projected = ([latitude, longitude]: RoutePosition): RoutePosition => [Math
 function RouteViewport({ bounds }: { bounds: [RoutePosition, RoutePosition] }) {
   const map = useMap();
   useEffect(() => {
-    // Cadrage sur le parcours une seule fois, dès que la carte a une taille ; ensuite, un
-    // redimensionnement (plein écran, rotation) conserve le centre et le zoom choisis.
-    let framed = false;
+    // Tant que la personne n'a ni zoomé ni déplacé la carte, chaque changement de taille
+    // recadre sur le parcours (un cadrage fait trop tôt, sur une carte encore minuscule, est
+    // ainsi rattrapé). Ensuite, le centre et le zoom choisis sont conservés (plein écran, rotation).
+    let adjusted = false, internal = false;
+    const programmatic = (action: () => void) => { internal = true; try { action(); } finally { internal = false; } };
+    const onUserMove = () => { if (!internal) adjusted = true; };
+    map.on('zoomstart movestart dragstart', onUserMove);
     const update = () => {
       const size = map.getContainer().getBoundingClientRect();
-      if (!framed) {
-        if (size.width < 1 || size.height < 1) return;
+      if (size.width < 50 || size.height < 50) return;
+      programmatic(() => {
+        if (adjusted) { map.invalidateSize({ animate: false }); return; }
         map.invalidateSize({ pan: false });
         map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16, animate: false });
-        framed = true;
-        return;
-      }
-      map.invalidateSize({ animate: false });
+      });
     };
     update();
     let frame = 0;
@@ -35,7 +37,9 @@ function RouteViewport({ bounds }: { bounds: [RoutePosition, RoutePosition] }) {
       frame = requestAnimationFrame(update);
     });
     observer.observe(map.getContainer());
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+    // Filet de sécurité : la mise en page peut se stabiliser sans redimensionner la carte elle-même.
+    const late = window.setTimeout(update, 500);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); window.clearTimeout(late); map.off('zoomstart movestart dragstart', onUserMove); };
   }, [map, bounds]);
   return null;
 }

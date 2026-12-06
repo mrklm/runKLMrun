@@ -115,6 +115,14 @@ for (const width of [390, 1280]) test(`carte automatique, segments, formulaires 
   }
 });
 
+test('cadrage rattrapé lorsque la carte est d’abord minuscule', async ({ page }) => {
+  const tiny = await page.addStyleTag({ content: '.session-map { height: 100px !important; width: 100px !important; }' });
+  await page.goto('./#/seance/map-route');
+  await expect(page.locator('path.session-map-route')).toHaveCount(2);
+  await tiny.evaluate(node => node.remove()); tileRequests.length = 0;
+  await expect.poll(() => tileRequests.length).toBeGreaterThan(0);
+  await expect.poll(() => Math.max(...tileRequests.map(url => Number(url.split('/')[3])))).toBe(16);
+});
 test('coordonnées absentes et point unique sans parcours inventé', async ({ page }) => {
   await page.goto('./#/seance/map-empty');
   const panel = page.getByRole('region', { name: 'Parcours GPS · Indisponible', exact: true });
