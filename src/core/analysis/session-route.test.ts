@@ -8,11 +8,11 @@ const point = (timeSeconds: number, latitude: number | null, longitude: number |
 describe('parcours GPS pour affichage local', () => {
   it('prépare le parcours, les extrémités et les limites', () => {
     expect(prepareSessionRoute([point(0, 48, 2), point(1, 49, 3), point(2, 47, 4)])).toEqual({
-      segments: [[[48, 2], [49, 3], [47, 4]]], start: [48, 2], end: [47, 4], bounds: [[47, 2], [49, 4]], pointCount: 3,
+      segments: [[[48, 2], [49, 3], [47, 4]]], start: [48, 2], end: [47, 4], bounds: [[47, 2], [49, 4]], pointCount: 3, isolatedPointCount: 0,
     });
   });
   it('accepte une absence de points', () => {
-    expect(prepareSessionRoute()).toEqual({ segments: [], start: null, end: null, bounds: null, pointCount: 0 });
+    expect(prepareSessionRoute()).toEqual({ segments: [], start: null, end: null, bounds: null, pointCount: 0, isolatedPointCount: 0 });
     expect(prepareSessionRoute([])).toEqual(prepareSessionRoute());
   });
   it.each([null, NaN, Infinity, -Infinity, 91, -91])('écarte une latitude invalide : %s', latitude => {
@@ -26,7 +26,7 @@ describe('parcours GPS pour affichage local', () => {
   it('accepte zéro et les limites géographiques inclusives', () => {
     for (const p of [point(0, 0, 0), point(0, -90, -180), point(0, 90, 180)]) expect(validGpsCoordinates(p)).toBe(true);
     expect(prepareSessionRoute([point(0, 0, 0)])).toEqual({
-      segments: [[[0, 0]]], start: [0, 0], end: [0, 0], bounds: [[0, 0], [0, 0]], pointCount: 1,
+      segments: [[[0, 0]]], start: [0, 0], end: [0, 0], bounds: [[0, 0], [0, 0]], pointCount: 1, isolatedPointCount: 0,
     });
   });
   it('conserve le départ et l’arrivée d’une boucle', () => {
@@ -63,5 +63,26 @@ describe('parcours GPS pour affichage local', () => {
     expect(route.pointCount).toBe(20_000); expect(route.segments[0]).toHaveLength(20_000);
     route.segments[0][0][0] = 50;
     expect(JSON.stringify(points)).toBe(before);
+  });
+});
+describe('points isolés', () => {
+  const paris = Array.from({ length: 20 }, (_, i) => ({ timeSeconds: i + 1, latitude: 48.85 + i * .0005, longitude: 2.35 + i * .001 }));
+  it('masque un point 0° / 0° avant l’accroche GPS, sans l’intégrer au cadrage ni modifier les mesures', () => {
+    const points = [{ timeSeconds: 0, latitude: 0, longitude: 0 }, ...paris], before = JSON.stringify(points);
+    const route = prepareSessionRoute(points);
+    expect(route.isolatedPointCount).toBe(1); expect(route.pointCount).toBe(20);
+    expect(route.start![0]).toBeCloseTo(48.85); expect(route.start![1]).toBeCloseTo(2.35); expect(route.bounds![0][0]).toBeCloseTo(48.85);
+    expect(route.segments).toHaveLength(1); expect(JSON.stringify(points)).toBe(before);
+  });
+  it('coupe le tracé autour d’un saut aberrant en cours de route', () => {
+    const points = [...paris.slice(0, 10), { timeSeconds: 10.5, latitude: -33.9, longitude: 151.2 }, ...paris.slice(10)];
+    const route = prepareSessionRoute(points);
+    expect(route.isolatedPointCount).toBe(1); expect(route.segments.map(s => s.length)).toEqual([10, 10]);
+  });
+  it('conserve un long parcours et ne tranche pas sans majorité', () => {
+    expect(prepareSessionRoute([{ timeSeconds: 0, latitude: 48.85, longitude: 2.35 }, { timeSeconds: 1, latitude: 45.76, longitude: 4.83 }]).isolatedPointCount).toBe(0);
+    expect(prepareSessionRoute([{ timeSeconds: 0, latitude: 0, longitude: 0 }, { timeSeconds: 1, latitude: 48.85, longitude: 2.35 }])).toMatchObject({ isolatedPointCount: 0, pointCount: 2 });
+    const marathon = Array.from({ length: 43 }, (_, i) => ({ timeSeconds: i, latitude: 48.85 + i * .009, longitude: 2.35 }));
+    expect(prepareSessionRoute(marathon).isolatedPointCount).toBe(0);
   });
 });

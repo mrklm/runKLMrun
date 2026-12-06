@@ -59,8 +59,16 @@ for (const width of [390, 1280]) test(`carte automatique, segments, formulaires 
     expect(box.x).toBeGreaterThanOrEqual(frame.x); expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
     expect(box.y).toBeGreaterThanOrEqual(frame.y); expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
   }
+  // Le zoom choisi est conservé en passant en plein écran.
+  tileRequests.length = 0;
+  await map.getByRole('button', { name: 'Zoom arrière' }).click();
+  const tileZoom = () => Math.max(...tileRequests.map(url => Number(url.split('/')[3])));
+  await expect.poll(() => tileRequests.length).toBeGreaterThan(0);
+  const chosenZoom = tileZoom(); tileRequests.length = 0;
   const fullscreen = map.getByRole('button', { name: 'Plein écran', exact: true });
   await fullscreen.click();
+  await expect.poll(() => tileRequests.length).toBeGreaterThan(0);
+  expect(new Set(tileRequests.map(url => Number(url.split('/')[3])))).toEqual(new Set([chosenZoom]));
   await expect(map).toHaveClass(/session-map-frame-fullscreen/);
   await expect.poll(async () => (await map.locator('.leaflet-container').boundingBox())!.height).toBeGreaterThanOrEqual(899);
   await page.keyboard.press('Escape');

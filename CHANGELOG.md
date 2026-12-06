@@ -1,5 +1,10 @@
 # Historique des versions
 
+## v1.7.1 — 2026-12-06 — Cadrage de la carte
+
+- La carte s’ouvre centrée sur le parcours : les points GPS isolés à plus de 500 km du reste du tracé (position 0° / 0° avant l’accroche GPS, saut aberrant) ne sont plus affichés ni pris en compte dans le cadrage ; un message les signale et les mesures enregistrées ne sont pas modifiées.
+- Le zoom et la position choisis sont conservés en passant en plein écran ou en le quittant.
+
 ## v1.7.0 — 2026-11-30 — Carte plein écran et allures du calendrier
 
 - Carte du parcours GPS : bouton « Plein écran » ; retour avec « Quitter le plein écran » ou la touche Échap. Zoom à la molette en plein écran uniquement.

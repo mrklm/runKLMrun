@@ -14,15 +14,25 @@ const projected = ([latitude, longitude]: RoutePosition): RoutePosition => [Math
 function RouteViewport({ bounds }: { bounds: [RoutePosition, RoutePosition] }) {
   const map = useMap();
   useEffect(() => {
-    const fit = () => {
-      map.invalidateSize({ pan: false });
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16, animate: false });
+    // Cadrage sur le parcours une seule fois, dès que la carte a une taille ; ensuite, un
+    // redimensionnement (plein écran, rotation) conserve le centre et le zoom choisis.
+    let framed = false;
+    const update = () => {
+      const size = map.getContainer().getBoundingClientRect();
+      if (!framed) {
+        if (size.width < 1 || size.height < 1) return;
+        map.invalidateSize({ pan: false });
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16, animate: false });
+        framed = true;
+        return;
+      }
+      map.invalidateSize({ animate: false });
     };
-    fit();
+    update();
     let frame = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fit);
+      frame = requestAnimationFrame(update);
     });
     observer.observe(map.getContainer());
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
@@ -59,6 +69,7 @@ export default function SessionMap({ route }: { route: SessionRoute }) {
     {tileError && <p role="status">Fond cartographique indisponible ou incomplet. Le tracé GPS reste affiché ; vérifiez votre connexion.</p>}
     {route.bounds && (route.bounds[0][0] < -MAX_LATITUDE || route.bounds[1][0] > MAX_LATITUDE)
       && <p>Les positions proches des pôles sont affichées à la limite du fond cartographique.</p>}
+    {route.isolatedPointCount > 0 && <p>{route.isolatedPointCount === 1 ? '1 point GPS isolé, situé' : `${route.isolatedPointCount} points GPS isolés, situés`} à plus de 500 km du reste du parcours, {route.isolatedPointCount === 1 ? 'n’est pas affiché' : 'ne sont pas affichés'} ; les mesures enregistrées ne sont pas modifiées.</p>}
     <div data-testid="session-map" className={`session-map-frame${fullscreen ? ' session-map-frame-fullscreen' : ''}`} role="region" aria-label="Carte du parcours GPS">
       <button type="button" className="session-map-fullscreen-toggle" aria-pressed={fullscreen} onClick={() => setFullscreen(value => !value)}
         title={fullscreen ? 'Quitter le plein écran (Échap)' : 'Afficher la carte en plein écran'}>
