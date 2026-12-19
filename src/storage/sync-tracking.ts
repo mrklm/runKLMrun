@@ -20,9 +20,9 @@ async function registryFingerprint() {
  * `runklmrun-sync`, seulement si la synchronisation est activée sur ce poste. Aucune écriture
  * dans les bases des profils ; la base historique est ignorée.
  */
-export function startSyncTracking(now = () => new Date()) {
+export function startSyncTracking(now = () => new Date(), bus: Pick<typeof storageChanges, 'subscribe'> = storageChanges) {
   const mark = (profileId: string) => { void markPending(profileId, now()).catch(() => undefined); };
-  const stopStorage = storageChanges.subscribe(change => {
+  const stopStorage = bus.subscribe(change => {
     if (change.database === DATABASE_NAME || !change.database.startsWith(PROFILE_PREFIX)) return;
     mark(change.database.slice(PROFILE_PREFIX.length));
   });

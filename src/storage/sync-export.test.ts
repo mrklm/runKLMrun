@@ -8,7 +8,7 @@ import { openDatabase } from './database-connection';
 import { ensureSyncDevice, readLedger, readPending, readSyncDevice, SYNC_DATABASE_NAME } from './sync-database';
 import { createSyncExport, signExchange } from './sync-export';
 import { startSyncTracking } from './sync-tracking';
-import { storageChanges } from './changes';
+import { createChangeBus } from './changes';
 import { canonicalJson } from '../backup/format';
 import { readBackupFile } from '../backup/compression';
 import { exchangeFileName, type ExchangeDocument } from '../core/sync/exchange';
@@ -82,19 +82,21 @@ describe('export pour synchronisation', () => {
 
 describe('rappel « non exporté »', () => {
   const settle = () => new Promise(resolve => setTimeout(resolve, 50));
+  // Bus sans BroadcastChannel : sous Node, le canal traverse les fichiers de test exécutés en parallèle.
+  const bus = () => createChangeBus(false);
   it('n’écrit rien tant que la synchronisation n’est pas activée', async () => {
-    await seed(); const stop = startSyncTracking();
-    storageChanges.committed(a.databaseName, ['sessions']); await settle(); stop();
+    await seed(); const changes = bus(), stop = startSyncTracking(undefined, changes);
+    changes.committed(a.databaseName, ['sessions']); await settle(); stop();
     expect(await readPending()).toEqual([]);
     expect((await indexedDB.databases()).some(d => d.name === SYNC_DATABASE_NAME)).toBe(false);
   });
   it('marque le profil modifié et la fiche renommée, pas un simple changement de profil actif ni la base historique', async () => {
     await seed(); await ensureSyncDevice('inspiron');
-    const stop = startSyncTracking(); await settle();
-    storageChanges.committed('runklmrun', ['sessions']);
+    const changes = bus(), stop = startSyncTracking(undefined, changes); await settle();
+    changes.committed('runklmrun', ['sessions']);
     await writeProfileRegistry({ migration: 'complete', lastUsedProfileId: b.id, profiles: [a, b] }); await settle();
     expect(await readPending()).toEqual([]);
-    storageChanges.committed(b.databaseName, ['sessions']);
+    changes.committed(b.databaseName, ['sessions']);
     await updateRunnerProfile(a.id, { displayName: 'Klm renommé' }, 1); await settle(); stop();
     expect((await readPending()).map(p => p.profileId).sort()).toEqual([b.id, 'registry'].sort());
   });
