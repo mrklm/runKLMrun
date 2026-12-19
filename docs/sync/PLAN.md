@@ -41,7 +41,7 @@ Sauvegarde complète au **format 12** (nouveaux champs persistants), signée com
 ## Étapes
 
 1. **Fondations pures** — `src/core/sync/` : vecteurs, registre, fusion, résolution. Tests unitaires et simulations de 2, 3 et 4 postes (ordre aléatoire, horloges fausses, conflits tranchés au hasard), qui doivent converger. ✅
-2. **Base `runklmrun-sync`** et lecture des éléments de tous les profils (clés, empreintes).
+2. **Base `runklmrun-sync`** et lecture des éléments de tous les profils (clés, empreintes) — `src/storage/sync-database.ts`, `src/storage/sync-records.ts`, `src/core/sync/records.ts`. Le champ local `revision` est exclu du contenu comparé et transporté ; il sera recalculé à l’application d’une version reçue. ✅
 3. **Export pour synchronisation** (format 12) et rappel « non exporté ».
 4. **Import et fusion** : bilan avant application, choix des conflits, transaction unique, contrôles de cohérence (une seule paire par défaut, associations vers des sorties existantes, une seule occurrence V2 par activité) ; création et suppression de profils. Tests navigateur avec deux contextes jouant deux postes, données synthétiques.
 5. **Essai réel** par Klm : sortie TEST saisie sur un poste, retrouvée sur l'autre, supprimée, suppression vérifiée sur le premier.
