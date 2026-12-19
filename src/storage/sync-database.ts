@@ -17,6 +17,8 @@ export interface SyncDevice {
   deviceName: string;
   createdAt: string;
   lastExportAt?: string;
+  /** Après un import : les écritures de l'import lui-même ne déclenchent pas le rappel. */
+  quietUntil?: string;
   imports: { fromDeviceId: string; fromDeviceName: string; importedAt: string; fileDigest: string }[];
 }
 /** `profileId` : identifiant d'un profil, ou `registry` pour la liste des profils. */
@@ -95,9 +97,12 @@ export async function markPending(profileId: string, now = new Date(), name = SY
   const db = await openSyncDatabase(name);
   let previous: SyncPending | undefined;
   try {
-    const tx = db.transaction('pending', 'readwrite'), at = now.toISOString();
-    previous = await tx.store.get(profileId);
-    await tx.store.put({ profileId, since: previous?.since ?? at, last: previous && previous.last > at ? previous.last : at });
+    const tx = db.transaction(['pending', 'device'], 'readwrite'), at = now.toISOString();
+    const device = await tx.objectStore('device').get('local');
+    if (device?.quietUntil && at < device.quietUntil) { await tx.done; return; }
+    const store = tx.objectStore('pending');
+    previous = await store.get(profileId);
+    await store.put({ profileId, since: previous?.since ?? at, last: previous && previous.last > at ? previous.last : at });
     await tx.done;
   } finally { db.close(); }
   if (!previous) notifySyncState();
@@ -128,6 +133,35 @@ export async function commitExport(ledger: Ledger, exportedAt: string, startedAt
     notifySyncState();
     return updated;
   } finally { db.close(); }
+}
+
+const QUIET_MS = 3000;
+/**
+ * Fin d'un import, en une transaction : registre fusionné, trace de l'import, et rappel :
+ * effacé si rien n'est à exporter, posé sinon. Un court silence absorbe les notifications
+ * des écritures de l'import (dans cet onglet et les autres).
+ */
+export async function commitImport(ledger: Ledger, entry: SyncDevice['imports'][number], needsExport: boolean, at: Date, name = SYNC_DATABASE_NAME): Promise<void> {
+  const records = [...ledger].map(([key, value]): StoredSyncRecord => ({ ...parseRecordKey(key), ...validEntry({ ...value } as StoredSyncRecord) }));
+  const db = await openSyncDatabase(name);
+  try {
+    const tx = db.transaction(['device', 'records', 'pending'], 'readwrite');
+    const device = await tx.objectStore('device').get('local');
+    if (!device) throw new Error('La synchronisation n’est pas activée sur ce poste.');
+    await tx.objectStore('device').put({ ...device, quietUntil: new Date(at.getTime() + QUIET_MS).toISOString(), imports: [entry, ...device.imports].slice(0, 20) });
+    await tx.objectStore('records').clear();
+    for (const record of records) await tx.objectStore('records').put(record);
+    await tx.objectStore('pending').clear();
+    if (needsExport) await tx.objectStore('pending').put({ profileId: 'registry', since: at.toISOString(), last: at.toISOString() });
+    await tx.done;
+  } finally { db.close(); }
+  notifySyncState();
+}
+
+/** Un seul export ou import à la fois, tous onglets confondus. */
+export function withSyncLock<T>(name: string, action: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return locks ? locks.request(`runklmrun-sync-${name}`, action) as Promise<T> : action();
 }
 
 /** Avertit les rappels ouverts (cet onglet et les autres) qu'un état de synchronisation a changé. */

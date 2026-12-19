@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { acquireOperation, useOperationBusy } from './operation-guard';
 import { ensureSyncDevice } from '../storage/sync-database';
+import { SyncImport } from './SyncImport';
 import { downloadSyncExport, exportSummaryText, syncErrorMessage, useSyncStatus } from './sync-status';
 
 const dateTime = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
@@ -25,18 +26,19 @@ export function SyncSettings() {
       <label htmlFor="sync-device-name">Nom de ce poste</label>
       <input id="sync-device-name" value={deviceName} maxLength={60} onChange={event => setDeviceName(event.target.value)} placeholder="Par exemple : Inspiron" />
       <button type="button" className="button" disabled={disabled || !deviceName.trim()}
-        onClick={() => run(async () => { await ensureSyncDevice(deviceName); return 'Synchronisation activée sur ce poste. Exportez maintenant son fichier.'; })}>
+        onClick={() => run(async () => { await ensureSyncDevice(deviceName); return 'Synchronisation activée sur ce poste. Exportez son fichier, ou importez celui d’un autre poste.'; })}>
         Activer la synchronisation sur ce poste
       </button>
     </> : <>
       <p>Ce poste : <strong>{status.device.deviceName}</strong>. {status.device.lastExportAt ? `Dernier export : ${dateTime(status.device.lastExportAt)}.` : 'Aucun export pour l’instant.'}</p>
+      {status.device.imports[0] && <p>Dernier import : {dateTime(status.device.imports[0].importedAt)}, fichier de « {status.device.imports[0].fromDeviceName} ».</p>}
       {status.pending.length > 0 && <p className="notice">Des modifications n’ont pas encore été exportées.</p>}
       <button type="button" className="button" disabled={disabled}
         onClick={() => run(async () => exportSummaryText(await downloadSyncExport()))}>
         Exporter le fichier de synchronisation
       </button>
       <p>Enregistrez le fichier dans le dossier synchronisé, en remplaçant le précédent de ce poste. Dans Firefox, l’option « Toujours demander où enregistrer les fichiers » permet de choisir ce dossier.</p>
-      <p className="notice">L’import du fichier d’un autre poste arrivera dans une prochaine version. D’ici là, n’importez pas sur ce poste les données d’un autre poste.</p>
+      <SyncImport />
     </>}
     {working && <p role="status">Préparation du fichier…</p>}
     {message && <p role="status">{message}</p>}

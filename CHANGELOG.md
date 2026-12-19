@@ -1,5 +1,14 @@
 # Historique des versions
 
+## v1.9.0 — 2026-12-19 — Synchronisation entre postes : import et fusion
+
+- Import du fichier d’un autre poste, avec aperçu avant application : ajouts, mises à jour, suppressions, profils créés ou supprimés.
+- Fusion complète : modifications et suppressions transmises ; un élément modifié sur les deux postes est un conflit, tranché au cas par cas (« garder la version de ce poste » ou « prendre celle de l’autre poste »).
+- Premier raccordement : un poste vide adopte les données de l’autre et retire son profil vide ; un poste qui a déjà des données est refusé.
+- Fichier vérifié avant tout (empreinte du fichier et de chaque élément) ; rien n’est appliqué si les données ont changé depuis l’aperçu.
+- Le pseudonyme des profils est synchronisé ; une seule paire par défaut et des associations cohérentes sont rétablies après fusion.
+- Dernier import affiché ; rappel d’export seulement s’il reste quelque chose à transmettre.
+
 ## v1.8.0 — 2026-12-19 — Synchronisation entre postes : export
 
 - Paramètres > Données > Synchronisation entre postes : activation sur ce poste (nom du poste), puis export d’un fichier de synchronisation couvrant tous les profils, à déposer dans un dossier synchronisé.

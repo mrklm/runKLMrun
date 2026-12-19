@@ -139,3 +139,31 @@ export async function updateRunnerProfile(id: string, values: RunnerProfileValue
     await tx.objectStore('profiles').put(updated);await tx.objectStore('state').put({...state,profiles:state.profiles.map(profile=>profile.id===id?updated:profile)});await tx.done;emit();return updated;
   } catch(error){try{db.close();}catch{}throw error;} finally { db.close(); }
 }
+
+/** Fiche reçue d'un autre poste par la synchronisation (identifiant conservé, pseudonyme compris). */
+export interface SyncedProfile { id: string; createdAt: string; values: RunnerProfileValues }
+/**
+ * Synchronisation : crée ou met à jour des profils en conservant leur identifiant, en une
+ * transaction. Les champs de la fiche absents de la version reçue sont retirés.
+ */
+export async function applySyncedProfiles(upserts: readonly SyncedProfile[], lastUsedProfileId?: string, now = new Date()): Promise<void> {
+  if (!upserts.length && lastUsedProfileId === undefined) return;
+  const db = await openProfileRegistry();
+  try {
+    const tx = db.transaction(['profiles', 'state'], 'readwrite'), state = await tx.objectStore('state').get(STATE_KEY);
+    if (!state || state.migration !== 'complete') throw new Error('Les profils ne sont pas encore initialisés.');
+    const profiles = new Map(state.profiles.map(profile => [profile.id, profile]));
+    for (const { id, createdAt, values } of upserts) {
+      const current = profiles.get(id);
+      if (current && !isProfileActive(current)) continue;
+      const base: RunnerProfile = current ?? { id, databaseName: profileDatabaseName(id), displayName: values.displayName, createdAt, updatedAt: now.toISOString(), status: 'active' };
+      assertProfileDatabaseIdentity(base, id);
+      const kept = Object.fromEntries(Object.entries(base).filter(([key]) => !(RUNNER_PROFILE_VALUE_KEYS as readonly string[]).includes(key)));
+      const updated = { ...kept, ...values, updatedAt: now.toISOString(), revision: current ? profileRevision(current) + 1 : 1 } as RunnerProfile;
+      profiles.set(id, updated); await tx.objectStore('profiles').put(updated);
+    }
+    const active = [...profiles.values()].find(profile => profile.id === lastUsedProfileId && isProfileActive(profile));
+    await tx.objectStore('state').put({ ...state, profiles: [...profiles.values()], lastUsedProfileId: active ? active.id : state.lastUsedProfileId });
+    await tx.done; emit();
+  } finally { db.close(); }
+}

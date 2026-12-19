@@ -3,7 +3,7 @@ import { BackupError } from '../backup/validation';
 import { classifyDetails } from '../core/analysis/detail-retention';
 import { recordLocalChanges } from '../core/sync/ledger';
 import { buildExchangePayload, exchangeFileName, type ExchangeDocument } from '../core/sync/exchange';
-import { commitExport, readLedger, readSyncDevice, SYNC_DATABASE_NAME } from './sync-database';
+import { commitExport, readLedger, readSyncDevice, SYNC_DATABASE_NAME, withSyncLock } from './sync-database';
 import { readCurrentSyncRecords, readProfileSnapshots } from './sync-records';
 
 export interface SyncExport {
@@ -27,7 +27,10 @@ async function gzip(text: string): Promise<Blob> {
  * Lecture seule des profils, puis enregistrement du registre exporté dans `runklmrun-sync`.
  * Les bases des profils ne sont jamais modifiées.
  */
-export async function createSyncExport({ appVersion, now = () => new Date(), name = SYNC_DATABASE_NAME }: { appVersion: string; now?: () => Date; name?: string }): Promise<SyncExport> {
+export function createSyncExport({ appVersion, now = () => new Date(), name = SYNC_DATABASE_NAME }: { appVersion: string; now?: () => Date; name?: string }): Promise<SyncExport> {
+  return withSyncLock(name, () => exportUnderLock(appVersion, now, name));
+}
+async function exportUnderLock(appVersion: string, now: () => Date, name: string): Promise<SyncExport> {
   const device = await readSyncDevice(name);
   if (!device) throw new BackupError('Activez d’abord la synchronisation sur ce poste.');
   const startedAt = now().toISOString();
