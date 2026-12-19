@@ -15,6 +15,8 @@ import { ActiveProfileContext, ActiveProfileControllerContext, ProfileDatabaseCo
 import { selectProfile } from './storage/profile-bootstrap';
 import { isProfileActive, readProfileRegistry, replacementProfile, subscribeProfileRegistry } from './storage/profile-registry';
 import { operationBusy, useOperationBusy } from './components/operation-guard';
+import { SyncReminder } from './components/SyncReminder';
+import { startSyncTracking } from './storage/sync-tracking';
 import type { RunnerProfile } from './types/runner-profile';
 import { sessionIdFromPath } from './core/analysis/session-detail';
 import type { RunningSession } from './types/session';
@@ -129,6 +131,9 @@ function AppContent({ database, profiles, selecting, selectActiveProfile }: { da
     }
   }, [path, currentPage, isSession]);
 
+  // Rappel « non exporté » : n'écrit que dans runklmrun-sync, et seulement si la synchronisation est activée.
+  useEffect(() => startSyncTracking(), []);
+
   const needsData = path === '/chaussures' || path === '/entrainement' || path === '/parametres' || isSession || path === '/' || path === '/courses';
   return (
     <>
@@ -143,6 +148,7 @@ function AppContent({ database, profiles, selecting, selectActiveProfile }: { da
         <ProfileSelect profiles={profiles} profile={profiles.find(item=>item.databaseName===database) ?? profiles[0]} selecting={selecting} selectActiveProfile={selectActiveProfile} />
       </nav>
       <main id="main-content" ref={mainRef} tabIndex={-1}>
+        <SyncReminder />
         {needsData && data.status === 'loading' && <div className="panel status" role="status">Ouverture de votre espace local…</div>}
         {needsData && data.status === 'error' && <div className="panel status" role="alert"><h1>Stockage local indisponible</h1><p>{data.message ?? 'Vos données n’ont pas pu être chargées. Vérifiez que votre navigateur autorise le stockage de ce site, puis réessayez.'}</p><button className="button" onClick={() => setAttempt((value) => value + 1)}>Réessayer</button></div>}
         {path === '/' && data.status === 'ready' && <Home sessions={data.sessions} />}

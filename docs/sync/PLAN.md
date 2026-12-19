@@ -36,13 +36,13 @@ Seule écriture hors des actions de synchro : l'indicateur `pending`, alimenté 
 
 ## Fichier d'échange
 
-Sauvegarde complète au **format 12** (nouveaux champs persistants), signée comme les sauvegardes actuelles, avec l'identifiant et le nom du poste, tous les profils, et pour chaque élément son vecteur de versions ; les pierres tombales n'ont pas de contenu.
+Document distinct des sauvegardes : `runKLMrun-sync`, version 1 (`src/core/sync/exchange.ts`), et non une sauvegarde au format 12 comme prévu d'abord. Il couvre tous les profils, ce que le format de sauvegarde (un profil) ne permet pas, et la restauration ordinaire le refuse au lieu de l'interpréter à moitié. Contenu : identifiant et nom du poste, chaque élément avec son vecteur de versions (les pierres tombales sans contenu), et les détails encore dans la limite de conservation, rangés par profil. Signé (SHA-256 du JSON canonique sans `integrity`) et compressé en gzip. Nom stable par poste : `runklmrun-synchro-<poste>.json.gz`.
 
 ## Étapes
 
 1. **Fondations pures** — `src/core/sync/` : vecteurs, registre, fusion, résolution. Tests unitaires et simulations de 2, 3 et 4 postes (ordre aléatoire, horloges fausses, conflits tranchés au hasard), qui doivent converger. ✅
 2. **Base `runklmrun-sync`** et lecture des éléments de tous les profils (clés, empreintes) — `src/storage/sync-database.ts`, `src/storage/sync-records.ts`, `src/core/sync/records.ts`. Le champ local `revision` est exclu du contenu comparé et transporté ; il sera recalculé à l’application d’une version reçue. ✅
-3. **Export pour synchronisation** (format 12) et rappel « non exporté ».
+3. **Export pour synchronisation** et rappel « non exporté » (v1.8.0). Le rappel ignore un simple changement de profil actif et ne perd pas une saisie faite pendant un export. ✅
 4. **Import et fusion** : bilan avant application, choix des conflits, transaction unique, contrôles de cohérence (une seule paire par défaut, associations vers des sorties existantes, une seule occurrence V2 par activité) ; création et suppression de profils. Tests navigateur avec deux contextes jouant deux postes, données synthétiques.
 5. **Essai réel** par Klm : sortie TEST saisie sur un poste, retrouvée sur l'autre, supprimée, suppression vérifiée sur le premier.
 

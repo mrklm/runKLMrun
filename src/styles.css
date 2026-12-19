@@ -883,3 +883,10 @@ summary { cursor:pointer; }
   .help-content h2 { font-size:1.375rem; }
   .help-content h3 { font-size:1.125rem; }
 }
+
+/* Synchronisation entre postes */
+.sync-settings label, .sync-settings input { display:block; }
+.sync-settings input { margin:6px 0 12px; max-width:100%; }
+.sync-reminder { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:0 0 16px; padding:10px 14px; border:1px solid var(--accent); border-radius:8px; background:var(--field); }
+.sync-reminder p { margin:0; flex:1 1 240px; }
+.sync-reminder-close { margin-left:8px; border:0; background:none; color:inherit; text-decoration:underline; cursor:pointer; font:inherit; }

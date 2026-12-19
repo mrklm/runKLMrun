@@ -1,5 +1,12 @@
 # Historique des versions
 
+## v1.8.0 — 2026-12-19 — Synchronisation entre postes : export
+
+- Paramètres > Données > Synchronisation entre postes : activation sur ce poste (nom du poste), puis export d’un fichier de synchronisation couvrant tous les profils, à déposer dans un dossier synchronisé.
+- Rappel discret lorsque des modifications n’ont pas encore été exportées, avec un bouton « Exporter maintenant ».
+- Informations de synchronisation rangées dans une base séparée (`runklmrun-sync`) : les bases des profils ne changent pas de version. Les détails expirés ne quittent pas le poste.
+- L’import du fichier d’un autre poste arrivera dans une prochaine version ; la restauration ordinaire refuse ce fichier.
+
 ## v1.7.2 — 2026-12-06 — Cadrage de la carte plus robuste
 
 - Tant que la carte n’a été ni zoomée ni déplacée, elle se recadre sur le parcours à chaque changement de taille : une carte cadrée trop tôt, encore minuscule, ne reste plus à l’échelle mondiale.

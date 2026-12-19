@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { deleteDB } from 'idb';
 import { PROFILE_REGISTRY_NAME, writeProfileRegistry } from './profile-registry';
 import { createSessionRepository } from './database';
-import { clearPending, ensureSyncDevice, markPending, openSyncDatabase, readLedger, readPending, readSyncDevice, syncDatabaseExists, writeLedger } from './sync-database';
+import { commitExport, ensureSyncDevice, markPending, openSyncDatabase, readLedger, readPending, readSyncDevice, syncDatabaseExists, writeLedger } from './sync-database';
 import { readCurrentSyncRecords, readProfileSnapshots, recordHash } from './sync-records';
 import { collectProfileRecords, parseRecordKey, recordKey } from '../core/sync/records';
 import { recordLocalChanges, type LedgerEntry } from '../core/sync/ledger';
@@ -69,11 +69,15 @@ describe('base runklmrun-sync', () => {
     await expect(writeLedger(new Map([[key, { versions: { A: 0 }, hash: 'h' }]]), name)).rejects.toThrow('altéré');
     expect((await readLedger(name)).get(key)).toEqual({ versions: { A: 3 }, hash: 'h2' }); // rien d'écrit
   });
-  it('rappel « non exporté » une fois la synchronisation en place, première date conservée', async () => {
+  it('rappel « non exporté » une fois la synchronisation en place, sans perdre une saisie faite pendant l’export', async () => {
     const name = syncName(); await ensureSyncDevice('inspiron', new Date(), name);
     await markPending('p', new Date('2026-12-19T10:00:00Z'), name); await markPending('p', new Date('2026-12-19T11:00:00Z'), name);
-    expect(await readPending(name)).toEqual([{ profileId: 'p', since: '2026-12-19T10:00:00.000Z' }]);
-    await clearPending(name); expect(await readPending(name)).toEqual([]);
+    expect(await readPending(name)).toEqual([{ profileId: 'p', since: '2026-12-19T10:00:00.000Z', last: '2026-12-19T11:00:00.000Z' }]);
+    await markPending('q', new Date('2026-12-19T12:30:00Z'), name);
+    // Export commencé à 12 h : « p » est effacé, « q » (modifié pendant l'export) garde son rappel.
+    await commitExport(new Map(), '2026-12-19T13:00:00.000Z', '2026-12-19T12:00:00.000Z', name);
+    expect((await readPending(name)).map(p => p.profileId)).toEqual(['q']);
+    expect((await readSyncDevice(name))?.lastExportAt).toBe('2026-12-19T13:00:00.000Z');
   });
 });
 

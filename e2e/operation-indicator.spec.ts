@@ -37,7 +37,7 @@ test('une erreur de sauvegarde ferme l’indicateur et libère les actions', asy
     }
     Object.defineProperty(window, 'Worker', { value: FailedWorker, configurable: true });
   });
-  const dataPanel = page.locator('section[aria-labelledby="settings-data-title"] > details');
+  const dataPanel = page.locator('section[aria-labelledby="settings-data-title"] > details').filter({ has: page.locator(':scope > summary', { hasText: 'Données et sauvegardes' }) });
   await dataPanel.locator(':scope > summary').click();
   await expect(dataPanel).toHaveAttribute('open', '');
   const backups = dataPanel.getByRole('region', { name: 'Données et sauvegardes', exact: true });

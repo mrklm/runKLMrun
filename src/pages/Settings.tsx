@@ -1,4 +1,5 @@
 import { Backups } from '../components/Backups';
+import { SyncSettings } from '../components/SyncSettings';
 import { Appearance } from '../components/Appearance';
 import { CoachConfiguration } from '../components/CoachConfiguration';
 import { CoachTemperamentSettings } from '../components/CoachTemperamentSettings';
@@ -29,13 +30,14 @@ export function Settings({ active = true, sessions = [] }: { active?: boolean; s
       </section>
       <section aria-labelledby="settings-data-title"><h2 id="settings-data-title">Données</h2>
       <details className="panel settings-panel"><summary>Données et sauvegardes</summary>{active && <Backups />}</details>
+      <details className="panel settings-panel"><summary>Synchronisation entre postes</summary>{active && <SyncSettings />}</details>
       </section>
       <section aria-labelledby="settings-app-title"><h2 id="settings-app-title">Application</h2><Appearance /></section>
       <section className="panel settings-panel" aria-labelledby="storage-title">
         <span className="tag">Stockage local</span><h2 id="storage-title">Vos données restent avec vous</h2>
         <button type="button" className="button" aria-expanded={storageOpen} aria-controls="storage-details" onClick={() => setStorageOpen(value => !value)}>{storageOpen ? 'Masquer les détails' : 'Afficher les détails'}</button>
         {storageOpen && <div id="storage-details"><p>runKLMrun conserve vos données dans la base IndexedDB de ce navigateur. Aucun compte n’est nécessaire et vos activités ne sont envoyées à aucun serveur.</p>
-          <p>Chaque navigateur et chaque appareil dispose de son propre stockage. Vos données ne sont pas synchronisées entre vos appareils.</p>
+          <p>Chaque navigateur et chaque appareil dispose de son propre stockage. Vos données ne sont pas synchronisées entre vos appareils, sauf si vous activez la synchronisation entre postes : elle passe par un fichier que vous déposez vous-même, par exemple dans un dossier synchronisé.</p>
           <div className="notice"><strong>À savoir</strong><p>Effacer les données de ce site peut supprimer votre historique. En navigation privée, le stockage peut être indisponible ou supprimé à la fermeture du navigateur.</p></div>
         </div>}
       </section>

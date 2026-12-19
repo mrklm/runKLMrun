@@ -19,11 +19,13 @@ export interface SyncDevice {
   lastExportAt?: string;
   imports: { fromDeviceId: string; fromDeviceName: string; importedAt: string; fileDigest: string }[];
 }
+/** `profileId` : identifiant d'un profil, ou `registry` pour la liste des profils. */
+export interface SyncPending { profileId: string; since: string; last: string }
 export interface StoredSyncRecord extends LedgerEntry { profileId: string; kind: SyncKind; recordId: string }
 interface SyncDatabase extends DBSchema {
   device: { key: 'local'; value: SyncDevice };
   records: { key: [string, string, string]; value: StoredSyncRecord; indexes: { profileId: string } };
-  pending: { key: string; value: { profileId: string; since: string } };
+  pending: { key: string; value: SyncPending };
 }
 
 export async function syncDatabaseExists(name = SYNC_DATABASE_NAME): Promise<boolean> {
@@ -55,6 +57,7 @@ export async function ensureSyncDevice(deviceName: string, now = new Date(), nam
     const device: SyncDevice = existing ? { ...existing, deviceName: deviceName.trim() }
       : { id: 'local', deviceId: crypto.randomUUID(), deviceName: deviceName.trim(), createdAt: now.toISOString(), imports: [] };
     await tx.store.put(device); await tx.done;
+    notifySyncState();
     return device;
   } finally { db.close(); }
 }
@@ -90,18 +93,53 @@ export async function writeLedger(ledger: Ledger, name = SYNC_DATABASE_NAME): Pr
 export async function markPending(profileId: string, now = new Date(), name = SYNC_DATABASE_NAME): Promise<void> {
   if (!await syncDatabaseExists(name)) return;
   const db = await openSyncDatabase(name);
+  let previous: SyncPending | undefined;
   try {
-    const tx = db.transaction('pending', 'readwrite');
-    if (!await tx.store.get(profileId)) await tx.store.put({ profileId, since: now.toISOString() });
+    const tx = db.transaction('pending', 'readwrite'), at = now.toISOString();
+    previous = await tx.store.get(profileId);
+    await tx.store.put({ profileId, since: previous?.since ?? at, last: previous && previous.last > at ? previous.last : at });
     await tx.done;
   } finally { db.close(); }
+  if (!previous) notifySyncState();
 }
-export async function readPending(name = SYNC_DATABASE_NAME): Promise<{ profileId: string; since: string }[]> {
+export async function readPending(name = SYNC_DATABASE_NAME): Promise<SyncPending[]> {
   if (!await syncDatabaseExists(name)) return [];
   const db = await openSyncDatabase(name);
   try { return await db.getAll('pending'); } finally { db.close(); }
 }
-export async function clearPending(name = SYNC_DATABASE_NAME): Promise<void> {
+/**
+ * Fin d'un export, en une transaction : registre exporté, date d'export, et rappel effacé
+ * seulement pour les modifications antérieures au début de l'export (une saisie faite pendant
+ * l'export garde son rappel).
+ */
+export async function commitExport(ledger: Ledger, exportedAt: string, startedAt: string, name = SYNC_DATABASE_NAME): Promise<SyncDevice> {
+  const records = [...ledger].map(([key, entry]): StoredSyncRecord => ({ ...parseRecordKey(key), ...validEntry({ ...entry } as StoredSyncRecord) }));
   const db = await openSyncDatabase(name);
-  try { await db.clear('pending'); } finally { db.close(); }
+  try {
+    const tx = db.transaction(['device', 'records', 'pending'], 'readwrite');
+    const device = await tx.objectStore('device').get('local');
+    if (!device) throw new Error('La synchronisation n’est pas activée sur ce poste.');
+    const updated = { ...device, lastExportAt: exportedAt };
+    await tx.objectStore('device').put(updated);
+    await tx.objectStore('records').clear();
+    for (const record of records) await tx.objectStore('records').put(record);
+    for (const pending of await tx.objectStore('pending').getAll()) if (pending.last < startedAt) await tx.objectStore('pending').delete(pending.profileId);
+    await tx.done;
+    notifySyncState();
+    return updated;
+  } finally { db.close(); }
+}
+
+/** Avertit les rappels ouverts (cet onglet et les autres) qu'un état de synchronisation a changé. */
+const SYNC_CHANNEL = 'runklmrun-sync-changed';
+const syncListeners = new Set<() => void>();
+export function notifySyncState() {
+  syncListeners.forEach(listener => listener());
+  if (typeof BroadcastChannel !== 'undefined') try { const channel = new BroadcastChannel(SYNC_CHANNEL); channel.postMessage('changed'); channel.close(); } catch { /* Rafraîchissement local seulement. */ }
+}
+export function subscribeSyncState(listener: () => void) {
+  syncListeners.add(listener);
+  let channel: BroadcastChannel | undefined;
+  if (typeof BroadcastChannel !== 'undefined') try { channel = new BroadcastChannel(SYNC_CHANNEL); channel.onmessage = () => listener(); } catch { /* Sans canal. */ }
+  return () => { syncListeners.delete(listener); channel?.close(); };
 }

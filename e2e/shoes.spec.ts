@@ -27,7 +27,7 @@ async function openShoesInSettings(page: Page) {
   return panel;
 }
 async function openBackupsInSettings(page: Page) {
-  const panel = page.locator('section[aria-labelledby="settings-data-title"] > details');
+  const panel = page.locator('section[aria-labelledby="settings-data-title"] > details').filter({ has: page.locator(':scope > summary', { hasText: 'Données et sauvegardes' }) });
   await panel.locator(':scope > summary').click();
   await expect(panel).toHaveAttribute('open', '');
 }
