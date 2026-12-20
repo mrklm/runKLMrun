@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRelayClient, RelayError } from './sync-relay';
+import { createBridgeClient, createRelayClient, findBridge, RelayError, type BridgeHandler } from './sync-relay';
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
 function client(responder: (url: string, init: RequestInit) => Response | Promise<Response>) {
@@ -42,5 +42,44 @@ describe('client du relais local', () => {
   it('transmet le message d’erreur du relais', async () => {
     const { relay } = client(() => json({ error: 'Le dossier synchronisé est absent.' }, 503));
     await expect(relay.list()).rejects.toThrow('Relais local : Le dossier synchronisé est absent.');
+  });
+});
+
+describe('passerelle du menu de la tablette (vue WebKitGTK)', () => {
+  function bridge(responder: (message: Record<string, unknown>) => unknown) {
+    const sent: Record<string, unknown>[] = [];
+    const handler: BridgeHandler = { async postMessage(message) { const parsed = JSON.parse(message); sent.push(parsed); return JSON.stringify(responder(parsed)); } };
+    return { client: createBridgeClient(handler), sent, handler };
+  }
+
+  it('est trouvée seulement si le programme hôte offre le canal', () => {
+    const handler: BridgeHandler = { postMessage: async () => '' };
+    expect(findBridge({ webkit: { messageHandlers: { runklmrunSync: handler } } })).toBe(handler);
+    expect(findBridge({ webkit: { messageHandlers: {} } })).toBeUndefined();
+    expect(findBridge({})).toBeUndefined();
+  });
+
+  it('transporte un fichier binaire aller-retour en base64', async () => {
+    const bytes = new Uint8Array(100_000).map((_, index) => (index * 7) % 256);
+    let stored = '';
+    const { client, sent } = bridge(message => {
+      if (message.op === 'ping') return { ok: true, service: 'runklmrun-passerelle', version: 1 };
+      if (message.op === 'write') { stored = String(message.data); return { ok: true }; }
+      if (message.op === 'read') return { data: stored };
+      return { files: [{ name: 'runklmrun-synchro-tablette.json.gz', size: 3, modified: 1 }, { name: 'autre.txt', size: 1, modified: 1 }] };
+    });
+    expect(await client.ping()).toBe(true);
+    await client.write('runklmrun-synchro-tablette.json.gz', new Blob([bytes]));
+    expect(new Uint8Array(await (await client.read('runklmrun-synchro-tablette.json.gz')).arrayBuffer())).toEqual(bytes);
+    expect((await client.list()).map(file => file.name)).toEqual(['runklmrun-synchro-tablette.json.gz']);
+    expect(sent.map(message => message.op)).toEqual(['ping', 'write', 'read', 'list']);
+  });
+
+  it('remonte les refus de la passerelle et refuse un nom invalide sans rien envoyer', async () => {
+    const { client, sent } = bridge(() => ({ error: 'Page non autorisée.', status: 403 }));
+    expect(await client.ping()).toBe(false);
+    await expect(client.list()).rejects.toThrow('Passerelle locale : Page non autorisée.');
+    await expect(client.write('../x.json.gz', new Blob(['x']))).rejects.toBeInstanceOf(RelayError);
+    expect(sent).toHaveLength(2);
   });
 });

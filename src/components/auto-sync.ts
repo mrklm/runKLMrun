@@ -6,7 +6,7 @@ import { subscribeProfileRegistry } from '../storage/profile-registry';
 import { readPending, readSyncDevice, SYNC_DATABASE_NAME } from '../storage/sync-database';
 import { createSyncExport } from '../storage/sync-export';
 import { commitSyncImport, prepareSyncImport, type SyncImportPreview } from '../storage/sync-import';
-import { createRelayClient, type RelayClient } from '../storage/sync-relay';
+import { createLocalSyncClient, type RelayClient } from '../storage/sync-relay';
 import { acquireOperation } from './operation-guard';
 
 /**
@@ -43,7 +43,7 @@ export function syncResultText(result: SyncResult) {
   return parts.length ? `Synchronisation effectuée : ${parts.join(' ; ')}.` : 'Synchronisation effectuée : tout était déjà à jour.';
 }
 
-export function createAutoSync({ relay = createRelayClient(), name = SYNC_DATABASE_NAME, appVersion = __APP_VERSION__, now = () => new Date() }:
+export function createAutoSync({ relay = createLocalSyncClient(), name = SYNC_DATABASE_NAME, appVersion = __APP_VERSION__, now = () => new Date() }:
   { relay?: RelayClient; name?: string; appVersion?: string; now?: () => Date } = {}) {
   let state: AutoSyncState = { relay: 'unknown', running: false, opening: false };
   const listeners = new Set<() => void>();

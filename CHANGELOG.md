@@ -1,5 +1,11 @@
 # Historique des versions
 
+## v1.12.0 — 2026-12-20 — Synchronisation automatique dans une vue WebKit (tablette)
+
+- WebKitGTK refuse qu’une page https contacte le relais local en http : dans la vue web du menu de la tablette, l’appli passe par une passerelle offerte par le menu (`tools/synchro/runklmrun_passerelle.py`), avec les mêmes garde-fous que le relais.
+- La passerelle ne répond qu’à la page runKLMrun ; les autres pages du menu sont refusées.
+- Ailleurs (Firefox), rien ne change : le relais local reste utilisé.
+
 ## v1.11.0 — 2026-12-20 — Synchronisation automatique par le relais local
 
 - Si le relais local est installé sur le poste (`tools/synchro/`), la synchronisation se fait sans manipulation : à l’ouverture, les fichiers des autres postes sont lus et appliqués, et le fichier de ce poste est mis à jour quelques secondes après chaque modification.

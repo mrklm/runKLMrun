@@ -39,6 +39,27 @@ systemctl --user enable --now runklmrun-relais.service
 curl -s http://127.0.0.1:47615/ping
 ```
 
+## Passerelle pour une vue WebKitGTK (menu de la tablette)
+
+WebKitGTK refuse qu'une page `https://mrklm.github.io` contacte `http://127.0.0.1` : le relais y est injoignable. `runklmrun_passerelle.py` offre à la place un canal de messages WebKit (`runklmrunSync`) au programme qui affiche la vue web. Il utilise le même code de dossier que le relais (`runklmrun_relais.Store`) et ne répond qu'à la page runKLMrun. L'appli choisit d'elle-même la passerelle si elle existe, le relais sinon.
+
+```sh
+install -Dm644 tools/synchro/runklmrun_relais.py tools/synchro/runklmrun_passerelle.py -t ~/.local/share/runklmrun/
+```
+
+Dans le programme hôte, juste après la création de la vue web (`self.web = WebKit.WebView(...)`) :
+
+```python
+        # Synchronisation runKLMrun : passerelle vers ~/Synchro/runklmrun (WebKit bloque le relais http local).
+        try:
+            import sys
+            sys.path.insert(0, os.path.expanduser("~/.local/share/runklmrun"))
+            import runklmrun_passerelle
+            runklmrun_passerelle.installer(self.web)
+        except Exception as erreur:   # passerelle absente ou en défaut : le menu fonctionne sans
+            print("Passerelle runKLMrun indisponible :", erreur, file=sys.stderr)
+```
+
 ## Attente à l'extinction
 
 `runklmrun_attente_envoi.py` s'exécute quand la session se ferme : il demande à Syncthing d'examiner tout de suite `~/Synchro/runklmrun`, puis attend que les appareils connectés qui partagent le dossier (le NAS en premier lieu) aient tout reçu de ce poste. Il n'attend jamais plus de 30 secondes et ne fait jamais échouer l'extinction : un fichier non transmis partira au prochain allumage. Il lit la clé de l'API locale dans la configuration de Syncthing, sans l'afficher.
@@ -55,7 +76,7 @@ journalctl --user -u runklmrun-attente-envoi -b -1   # après un redémarrage : 
 ## Tests
 
 ```sh
-cd tools/synchro && python3 -m unittest test_runklmrun_relais test_runklmrun_attente_envoi
+cd tools/synchro && python3 -m unittest test_runklmrun_relais test_runklmrun_attente_envoi test_runklmrun_passerelle
 ```
 
 Le service de déplacement ci-dessus devient inutile une fois l'appli branchée sur le relais (étape 7) ; il sera retiré après l'essai réel.

@@ -19,7 +19,23 @@ function simulatedRelay() {
       return data ? route.fulfill({ headers: { ...headers, 'Content-Type': 'application/gzip' }, body: data }) : route.fulfill({ status: 404, headers, json: { error: 'Fichier introuvable.' } });
     });
   }
-  return { folder, writes, connect };
+  /** Tablette : le menu offre un canal WebKit au lieu du relais http (même dossier simulé). */
+  async function connectBridge(context: BrowserContext) {
+    await context.route('http://127.0.0.1:47615/**', route => route.abort()); // WebKitGTK bloque le relais http
+    await context.exposeBinding('__runklmrunBridge', (_source, message: string) => {
+      const request = JSON.parse(message) as { op: string; name?: string; data?: string };
+      if (request.op === 'ping') return JSON.stringify({ ok: true, service: 'runklmrun-passerelle', version: 1 });
+      if (request.op === 'list') return JSON.stringify({ files: [...folder].map(([name, data]) => ({ name, size: data.length, modified: 0 })) });
+      if (request.op === 'read') return JSON.stringify(folder.has(request.name!) ? { data: folder.get(request.name!)!.toString('base64') } : { error: 'Fichier introuvable.', status: 404 });
+      if (request.op === 'write') { folder.set(request.name!, Buffer.from(request.data!, 'base64')); writes.push(request.name!); return JSON.stringify({ ok: true }); }
+      return JSON.stringify({ error: 'Opération inconnue.', status: 404 });
+    });
+    await context.addInitScript(() => {
+      const target = window as unknown as { webkit: unknown; __runklmrunBridge: (message: string) => Promise<string> };
+      target.webkit = { messageHandlers: { runklmrunSync: { postMessage: (message: string) => target.__runklmrunBridge(message) } } };
+    });
+  }
+  return { folder, writes, connect, connectBridge };
 }
 
 async function openSync(page: Page, deviceName: string) {
@@ -77,4 +93,26 @@ test('relais local : raccordement confirmé, puis sortie transmise sans aucune m
   await expect(inspiron.locator('.splash-screen')).toHaveCount(0, { timeout: 20_000 });
   await expect(inspiron.getByRole('link', { name: /Sortie réalisée : TEST,/ })).toBeVisible();
   expect(await inspiron.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('tablette (vue WebKit du menu) : synchronisation par la passerelle, sans relais http', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const relay = simulatedRelay();
+  const inspironContext = await browser.newContext(), tabletContext = await browser.newContext();
+  await relay.connect(inspironContext); await relay.connectBridge(tabletContext);
+  const inspiron = await inspironContext.newPage(), tablette = await tabletContext.newPage();
+
+  await openSync(inspiron, 'Inspiron');
+  await addSession(inspiron, 'synthetic-a', 'Sortie synthétique A');
+  await inspiron.getByRole('button', { name: 'Synchroniser maintenant' }).click();
+  await expect(inspiron.getByText('fichier de ce poste mis à jour', { exact: false })).toBeVisible();
+
+  await openSync(tablette, 'Tablette');
+  await expect(tablette.getByText('Active : le relais local de ce poste est joignable.', { exact: false })).toBeVisible();
+  const preview = tablette.getByRole('region', { name: 'Aperçu de la synchronisation' });
+  await expect(preview).toContainText('Premier raccordement');
+  await preview.getByRole('button', { name: 'Appliquer la synchronisation' }).click();
+  await expect.poll(() => relay.folder.has('runklmrun-synchro-tablette.json.gz'), { timeout: 15_000 }).toBe(true);
+  await tablette.goto('./#/courses');
+  await expect(tablette.getByRole('link', { name: /Sortie réalisée : Sortie synthétique A/ })).toBeVisible();
 });
