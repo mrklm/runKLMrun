@@ -1,6 +1,7 @@
 import { Backups } from '../components/Backups';
 import { SyncSettings } from '../components/SyncSettings';
 import { SessionDeletion } from '../components/SessionDeletion';
+import { TabletModeSettings } from '../components/TabletModeSettings';
 import { Appearance } from '../components/Appearance';
 import { CoachConfiguration } from '../components/CoachConfiguration';
 import { CoachTemperamentSettings } from '../components/CoachTemperamentSettings';
@@ -47,6 +48,7 @@ export function Settings({ active = true, sessions = [] }: { active?: boolean; s
           <div className="notice"><strong>À savoir</strong><p>Effacer les données de ce site peut supprimer votre historique. En navigation privée, le stockage peut être indisponible ou supprimé à la fermeture du navigateur.</p></div>
         </div>}
       </section>
+      <TabletModeSettings />
     </>
   );
 }

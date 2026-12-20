@@ -104,6 +104,8 @@ test('fusionne, avertit des conflits et traite le profil indépendamment', async
   await openCoach(page);
   await expect(page.getByRole('region', { name: 'Votre profil de coureur', exact: true }).getByText('Lundi : 45 min', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Paramètres', exact: true }).click();
+  // Les sections des paramètres se referment quand on quitte l'onglet : on rouvre celle des sauvegardes.
+  await panel(page).locator('summary').click(); await expect(section(page)).toBeVisible();
   await upload(page, incoming, true);
   await s.getByRole('radio', { name: 'Remplacer mon profil par celui du fichier', exact: true }).check();
   await confirm(page);

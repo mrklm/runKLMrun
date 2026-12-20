@@ -59,12 +59,14 @@ export function SessionDeletion({ sessions }: { sessions: RunningSession[] }) {
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
     {confirming && <div className="profile-deletion-backdrop">
-      <section role="dialog" aria-modal="true" aria-labelledby="delete-session-title" aria-describedby="delete-session-description" className="panel profile-deletion-dialog">
+      <section role="dialog" aria-modal="true" aria-labelledby="delete-session-title" aria-describedby="delete-session-description" className="panel profile-deletion-dialog confirm-dialog">
         <h2 id="delete-session-title">Supprimer cette sortie ?</h2>
         <p><strong>{sessionDeletionLabel(confirming)}</strong></p>
         <p id="delete-session-description">Cette action est irréversible sur ce poste. Si la synchronisation entre postes est activée, la suppression sera aussi transmise à vos autres postes.</p>
-        <button ref={cancel} type="button" className="button" disabled={working} onClick={() => setConfirming(undefined)}>Annuler</button>
-        <button type="button" className="button" disabled={working} onClick={() => void remove(confirming)}>Supprimer définitivement</button>
+        <div className="dialog-actions">
+          <button ref={cancel} type="button" className="button" disabled={working} onClick={() => setConfirming(undefined)}>Annuler</button>
+          <button type="button" className="button" disabled={working} onClick={() => void remove(confirming)}>Supprimer définitivement</button>
+        </div>
         {working && <p role="status">Suppression en cours…</p>}
       </section>
     </div>}

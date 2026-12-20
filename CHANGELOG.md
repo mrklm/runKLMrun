@@ -1,5 +1,12 @@
 # Historique des versions
 
+## v1.13.0 — 2026-12-20 — Mode tablette
+
+- Paramètres, en bas de page : « Mode tablette », réglage propre à l’appareil. Boutons, listes, cases et titres de section plus grands ; une section s’ouvre d’un simple toucher n’importe où sur son cadre.
+- En quittant l’onglet Paramètres, les sections dépliées se referment.
+- Confirmation de suppression d’une sortie : marges, texte et boutons centrés.
+- Écran de lancement : le message de synchronisation est centré sur l’image.
+
 ## v1.12.1 — 2026-12-20 — Présentation
 
 - Paramètres > Supprimer une sortie : même présentation que les autres sections (titre, liste pleine largeur, bouton en dessous).

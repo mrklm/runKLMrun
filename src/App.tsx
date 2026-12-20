@@ -121,6 +121,12 @@ function AppContent({ database, profiles, selecting, selectActiveProfile }: { da
   useEffect(() => subscribeStorage(['sessions'], () => setAttempt(value => value + 1), database), [database]);
   const mainRef = useRef<HTMLElement>(null);
   const previousPath = useRef(path);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  // En quittant les paramètres (gardés en mémoire), leurs sections dépliées se referment.
+  useEffect(() => {
+    if (path === '/parametres') return;
+    settingsRef.current?.querySelectorAll('details[open]').forEach(details => { (details as HTMLDetailsElement).open = false; });
+  }, [path]);
 
   useEffect(() => {
     let active = true;
@@ -167,7 +173,7 @@ function AppContent({ database, profiles, selecting, selectActiveProfile }: { da
         {isSession && data.status === 'ready' && <Suspense fallback={<p role="status">Chargement de la fiche…</p>}><Session key={path} session={data.sessions.find(s => s.id === sessionId)} /></Suspense>}
         {path === '/chaussures' && data.status === 'ready' && <Shoes sessions={data.sessions} />}
         {path === '/entrainement' && data.status === 'ready' && <Training sessions={data.sessions} />}
-        <div hidden={path !== '/parametres'}><Settings active={path === '/parametres'} sessions={data.status === 'ready' ? data.sessions : []} /></div>
+        <div ref={settingsRef} hidden={path !== '/parametres'}><Settings active={path === '/parametres'} sessions={data.status === 'ready' ? data.sessions : []} /></div>
         {path === '/aide' && <Help />}
         {!currentPage && !isSession && <section className="panel status"><h1>Page introuvable</h1><p>Cette page n’existe pas.</p><a className="button" href="#/">Revenir à l’accueil</a></section>}
       </main>
