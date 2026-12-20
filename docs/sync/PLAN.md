@@ -46,6 +46,34 @@ Document distinct des sauvegardes : `runKLMrun-sync`, version 1 (`src/core/sync/
 4. **Import et fusion** (v1.9.0) — `src/core/sync/apply.ts`, `src/storage/sync-import.ts`, `src/components/SyncImport.tsx`. Aperçu avant application, conflits au cas par cas, une transaction par profil avec contrôle que rien n'a changé depuis l'aperçu, création, mise à jour et suppression de profils (identifiant conservé). Révisions locales recalculées ; suggestions V2 en double : celle qui porte une réponse est conservée, sinon la reçue remplace la locale ; une seule paire par défaut ; associations orphelines retirées. Premier raccordement : profils vides du poste retirés après adoption. Court silence du rappel après un import, qui n'est posé que s'il reste quelque chose à exporter. Tests : deux postes simulés (IndexedDB distincts) et test navigateur à deux contextes. ✅
 5. **Essai réel** par Klm, le 2026-12-20, entre l'Inspiron et la tablette Acer (Fedora) : premier raccordement de la tablette vide, sortie TEST saisie sur la tablette et retrouvée sur l'Inspiron, modification de TEST sur l'Inspiron retrouvée sur la tablette. ✅ La suppression n'a pas pu être essayée : l'interface ne permet pas de supprimer une sortie (couverte par les tests unitaires). Les exports sont déplacés de Téléchargements vers `~/Synchro/runklmrun/` par un service utilisateur systemd (`tools/synchro/`).
 
+## Synchro automatique par relais local — validé le 2026-12-20
+
+Constat après l'étape 5 : l'échange manuel (télécharger, déplacer, importer) est trop lourd pour un usage quotidien. Essai de faisabilité du 2026-12-20 sur l'Inspiron : depuis https://mrklm.github.io, Firefox demande une fois l'autorisation « accès au réseau local », puis la page joint un service sur `127.0.0.1` (`RÉSULTAT { ok: true }`). L'appli peut donc rester sur GitHub Pages.
+
+**Principe.** Un petit service Python par poste (bibliothèque standard seulement), lancé à l'ouverture de session (systemd utilisateur sous Linux, launchd sur Mac), ne fait que lire et écrire les fichiers de `~/Synchro/runklmrun/`. Syncthing et le NAS (isolé, réseau local uniquement) transportent les fichiers comme aujourd'hui. Le format `runKLMrun-sync` v1, la fusion et la résolution des conflits ne changent pas.
+
+**Service local (`tools/synchro/`)**
+- Écoute sur `127.0.0.1:47615` uniquement ; refuse un en-tête `Host` autre que `127.0.0.1:47615` ou `localhost:47615` ; CORS limité à `https://mrklm.github.io` (et l'origine de développement).
+- `GET /ping` → version du service et nom de fichier attendu ; `GET /fichiers` → liste des `runklmrun-synchro-*.json.gz` (nom, taille, date) ; `GET /fichiers/<nom>` → contenu ; `PUT /fichiers/<nom>` → écriture du fichier de ce poste.
+- Noms limités au motif `runklmrun-synchro-<poste>.json.gz`, taille plafonnée, contrôle gzip avant écriture ; écriture atomique (temporaire, `fsync`, renommage) ; jamais de création de `~/Synchro` (absence de `.stfolder` → erreur) ; fichiers `.*`, `*.tmp`, `*.sync-conflict-*` ignorés. Aucune suppression.
+- Le service ne lit ni n'interprète les données : le contrôle d'intégrité reste dans l'appli.
+
+**Dans l'appli**
+- À l'ouverture : si le service répond, lecture des fichiers des autres postes. Un fichier déjà importé (même empreinte) est ignoré. Sans conflit ni premier raccordement, la fusion s'applique toute seule, avec un message bref. Sinon l'aperçu actuel s'affiche et la personne tranche.
+- Après une modification : export silencieux quelques secondes plus tard (l'indicateur « non exporté » existant sert de déclencheur), puis envoi au service. Le rappel « non exporté » disparaît tant que le relais fonctionne.
+- Bouton « Synchroniser maintenant » dans les réglages de synchro.
+- Service absent (poste non équipé, hors session) : export et import manuels inchangés, en secours.
+
+**Étapes**
+6. Service local (`tools/synchro/runklmrun_relais.py`) + tests Python (noms refusés, écriture atomique, absence de `.stfolder`, `Host` et origine refusés), unité systemd. Remplace le service `.path` de déplacement des téléchargements.
+7. Branchement dans l'appli (v1.10.0) : client du relais, import automatique à l'ouverture, export différé, bouton ; tests unitaires et navigateur avec un relais simulé.
+8. Essai réel Inspiron–tablette : sortie TEST saisie sur un poste, présente sur l'autre sans aucune manipulation ; conflit volontaire.
+9. mac-taf : launchd ; Python 3 à vérifier (sur macOS, `python3` demande les outils en ligne de commande).
+
+**Moments de synchro (décidé le 2026-12-20)** : à l'ouverture de l'appli (un rafraîchissement compte comme une ouverture) pour recevoir ; après chaque modification, export différé de quelques secondes, de sorte que le fichier est déjà à jour au moment d'éteindre. Port 47615 fixe sur tous les postes.
+
+**Question ouverte** : à l'extinction d'un poste, attendre (avec une limite) que Syncthing ait transmis le fichier au NAS ?
+
 ## Règles
 
 - Jamais d'accès à la base historique `runklmrun` ; tests sur données synthétiques uniquement.

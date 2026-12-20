@@ -1,0 +1,11 @@
+[Unit]
+Description=Relais local de synchronisation runKLMrun (127.0.0.1:47615)
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/.local/bin/runklmrun-relais
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
