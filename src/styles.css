@@ -163,10 +163,10 @@ p {
 .navigation a:hover {
   background:var(--field);
 }
-.profile-select { margin-left:auto; display:flex; align-items:center; gap:8px; min-width:0; }
+.profile-select { position:relative; margin-left:auto; display:flex; align-items:center; gap:8px; min-width:0; }
 .profile-select label { font-size:.85rem; white-space:nowrap; }
 .profile-select select { min-height:44px; max-width:180px; }
-.profile-select p { position:absolute; margin-top:76px; max-width:260px; }
+.profile-select p { position:absolute; top:calc(100% + 6px); right:0; z-index:5; margin:0; max-width:260px; padding:6px 10px; font-size:.85rem; background:var(--field); border:1px solid var(--border); border-radius:8px; }
 
 main {
   padding:36px 0 48px;
@@ -682,7 +682,8 @@ summary { cursor:pointer; }
 @media(prefers-reduced-motion:reduce) { .splash-screen { animation:none; } }
 /* Synchronisation d'ouverture : l'écran reste visible jusqu'à la fin, avec un message. */
 .splash-screen.splash-busy { animation:none; }
-.splash-message { position:absolute; inset-inline:-40px; top:calc(100% + 12px); margin:0; color:#fff; font-weight:700; text-align:center; text-shadow:0 1px 3px rgb(0 0 0 / 70%); }
+.splash-message { position:absolute; inset-inline:10px; bottom:30px; margin:0; padding:8px 10px; border-radius:8px; background:rgb(0 0 0 / 70%); color:#fff; font-size:.85rem; line-height:1.35; text-align:center; }
+.splash-message strong { display:block; font-size:.95rem; }
 @media(max-width:640px) {
   .site-header { gap:8px; }
   .site-header .brand { gap:4px; padding:4px; }
@@ -886,6 +887,12 @@ summary { cursor:pointer; }
   .help-content h2 { font-size:1.375rem; }
   .help-content h3 { font-size:1.125rem; }
 }
+
+/* Suppression d'une sortie : même présentation que les sauvegardes. */
+.session-deletion { overflow-wrap:anywhere; }
+.session-deletion label { display:block; margin:20px 0 6px; font-weight:600; }
+.session-deletion select { display:block; width:100%; max-width:560px; min-height:44px; }
+.session-deletion select + .button { margin-top:16px; }
 
 /* Synchronisation entre postes */
 .sync-settings label, .sync-settings input { display:block; }

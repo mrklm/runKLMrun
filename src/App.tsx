@@ -78,10 +78,10 @@ export function App() {
   if (!profile) return <main className="panel status" role="status">Ouverture de votre espace local…</main>;
   return <ActiveProfileControllerContext value={{ profile, selectActiveProfile }}><ActiveProfileContext value={profile}><ProfileDatabaseContext value={profile.databaseName}><AppContent key={profile.id} database={profile.databaseName} profiles={profiles} selecting={selecting} selectActiveProfile={selectActiveProfile} /></ProfileDatabaseContext></ActiveProfileContext></ActiveProfileControllerContext>;
 }
-function ProfileSelect({ profiles, profile, selecting, selectActiveProfile }: { profiles: RunnerProfile[]; profile: RunnerProfile; selecting: boolean; selectActiveProfile: (id: string) => Promise<void> }) {
+function ProfileSelect({ profiles, profile, selecting, selectActiveProfile, quiet = false }: { profiles: RunnerProfile[]; profile: RunnerProfile; selecting: boolean; selectActiveProfile: (id: string) => Promise<void>; quiet?: boolean }) {
   const [message,setMessage]=useState('');
   const busy=useOperationBusy();
-  return <div className="profile-select"><select id="active-profile" aria-label="Profil actif" value={profile.id} disabled={selecting||busy} onChange={event=>{const id=event.currentTarget.value;void selectActiveProfile(id).then(()=>setMessage(''),error=>setMessage(error instanceof Error?error.message:'Le profil n’a pas pu être sélectionné.'));}}>{profiles.map(item=><option key={item.id} value={item.id}>{item.displayName}</option>)}</select>{busy&&<p role="status">Changement de profil indisponible pendant l’opération en cours.</p>}{message&&<p role="alert">{message}</p>}</div>;
+  return <div className="profile-select"><select id="active-profile" aria-label="Profil actif" value={profile.id} disabled={selecting||busy} onChange={event=>{const id=event.currentTarget.value;void selectActiveProfile(id).then(()=>setMessage(''),error=>setMessage(error instanceof Error?error.message:'Le profil n’a pas pu être sélectionné.'));}}>{profiles.map(item=><option key={item.id} value={item.id}>{item.displayName}</option>)}</select>{busy&&!quiet&&<p role="status">Changement de profil indisponible pendant l’opération en cours.</p>}{message&&<p role="alert">{message}</p>}</div>;
 }
 function AppContent({ database, profiles, selecting, selectActiveProfile }: { database: string; profiles: RunnerProfile[]; selecting: boolean; selectActiveProfile: (id: string) => Promise<void> }) {
   const [showSplash, setShowSplash] = useState(true);
@@ -93,7 +93,7 @@ function AppContent({ database, profiles, selecting, selectActiveProfile }: { da
     return () => { window.clearTimeout(timer); window.clearTimeout(limit); };
   }, []);
   const sync = useAutoSync();
-  const syncingAtOpening = sync.opening && sync.relay === 'present' && !splashLimit;
+  const syncingAtOpening = sync.opening && !splashLimit;
   const splashVisible = showSplash || syncingAtOpening;
   const route = useSyncExternalStore(subscribe, getPath);
   const path = ['/historique', '/statistiques', '/courses/historique'].includes(route) ? '/courses' : route;
@@ -147,7 +147,8 @@ function AppContent({ database, profiles, selecting, selectActiveProfile }: { da
   const needsData = path === '/chaussures' || path === '/entrainement' || path === '/parametres' || isSession || path === '/' || path === '/courses';
   return (
     <>
-    {splashVisible && <SplashScreen message={syncingAtOpening ? 'Synchronisation en cours…' : undefined} />}
+    {splashVisible && <SplashScreen message={syncingAtOpening ? 'Synchronisation en cours…' : undefined}
+      detail={syncingAtOpening ? 'Changement de profil indisponible pendant la synchronisation.' : undefined} />}
     <div className="app-shell" {...(splashVisible ? { inert: true } : {})}>
       <a href="#main-content" className="skip-link" onClick={(event) => { event.preventDefault(); mainRef.current?.focus(); }}>Aller au contenu</a>
       <header className="site-header">
@@ -155,7 +156,7 @@ function AppContent({ database, profiles, selecting, selectActiveProfile }: { da
       </header>
       <nav className="navigation" aria-label="Navigation principale">
         {navigation.map((item) => <a key={item.path} href={`#${item.path}`} aria-current={path === item.path ? 'page' : undefined}>{item.path === '/' ? <img className="navigation-home-icon" src={`${import.meta.env.BASE_URL}images/coureur.png`} alt="" /> : <span aria-hidden="true">{item.symbol}</span>}{item.label}</a>)}
-        <ProfileSelect profiles={profiles} profile={profiles.find(item=>item.databaseName===database) ?? profiles[0]} selecting={selecting} selectActiveProfile={selectActiveProfile} />
+        <ProfileSelect quiet={splashVisible} profiles={profiles} profile={profiles.find(item=>item.databaseName===database) ?? profiles[0]} selecting={selecting} selectActiveProfile={selectActiveProfile} />
       </nav>
       <main id="main-content" ref={mainRef} tabIndex={-1}>
         <SyncReminder />

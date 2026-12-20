@@ -31,7 +31,7 @@ for (const width of [390, 1280]) test(`suppression d’une sortie avec confirmat
     await repository.addImported({ id: 'sortie-test', title: 'Sortie TEST', date: '2026-10-17', distanceMeters: 1000, durationSeconds: 400 }, { id: 'sortie-test' });
   }, databaseName);
 
-  await page.getByText('Supprimer une sortie', { exact: true }).click();
+  await page.locator('summary', { hasText: 'Supprimer une sortie' }).click();
   const select = page.getByLabel('Sortie à supprimer');
   const remove = page.getByRole('button', { name: 'Supprimer cette sortie…' });
   await expect(remove).toBeDisabled();

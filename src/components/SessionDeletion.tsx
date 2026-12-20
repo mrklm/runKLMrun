@@ -45,8 +45,9 @@ export function SessionDeletion({ sessions }: { sessions: RunningSession[] }) {
     } finally { setWorking(false); setConfirming(undefined); release(); }
   }
 
-  if (!sorted.length) return <p>Aucune sortie enregistrée.</p>;
-  return <div className="session-deletion">
+  return <section className="panel settings-panel session-deletion" aria-labelledby="session-deletion-title">
+    <h2 id="session-deletion-title">Supprimer une sortie</h2>
+    {!sorted.length ? <p>Aucune sortie enregistrée.</p> : <>
     <p>Supprimez une sortie enregistrée par erreur ou en double. Sa fiche, son tracé, ses courbes et son association à une paire de chaussures sont supprimés.</p>
     <label htmlFor="session-deletion-select">Sortie à supprimer</label>
     <select id="session-deletion-select" value={selected} disabled={busy || working} onChange={event => { setSelected(event.currentTarget.value); setMessage(''); setError(''); }}>
@@ -54,6 +55,7 @@ export function SessionDeletion({ sessions }: { sessions: RunningSession[] }) {
       {sorted.map(session => <option key={session.id} value={session.id}>{sessionDeletionLabel(session)}</option>)}
     </select>
     <button type="button" className="button" disabled={!target || busy || working} onClick={() => setConfirming(target)}>Supprimer cette sortie…</button>
+    </>}
     {message && <p role="status">{message}</p>}
     {error && <p role="alert">{error}</p>}
     {confirming && <div className="profile-deletion-backdrop">
@@ -66,5 +68,5 @@ export function SessionDeletion({ sessions }: { sessions: RunningSession[] }) {
         {working && <p role="status">Suppression en cours…</p>}
       </section>
     </div>}
-  </div>;
+  </section>;
 }

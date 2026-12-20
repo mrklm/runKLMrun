@@ -1,5 +1,12 @@
 # Historique des versions
 
+## v1.12.1 — 2026-12-20 — Présentation
+
+- Paramètres > Supprimer une sortie : même présentation que les autres sections (titre, liste pleine largeur, bouton en dessous).
+- Pendant la synchronisation d’ouverture, l’écran de lancement affiche sur l’image « Synchronisation en cours… » et l’indisponibilité du changement de profil ; il reste affiché dès le début de la synchronisation, et seulement si elle est activée sur ce poste.
+- Le message « Changement de profil indisponible » ne recouvre plus la liste des profils.
+- Outils : l’ancien service de déplacement des exports depuis Téléchargements est retiré (`tools/synchro/`).
+
 ## v1.12.0 — 2026-12-20 — Synchronisation automatique dans une vue WebKit (tablette)
 
 - WebKitGTK refuse qu’une page https contacte le relais local en http : dans la vue web du menu de la tablette, l’appli passe par une passerelle offerte par le menu (`tools/synchro/runklmrun_passerelle.py`), avec les mêmes garde-fous que le relais.

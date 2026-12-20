@@ -1,6 +1,0 @@
-[Unit]
-Description=Déplace les exports de synchronisation runKLMrun vers ~/Synchro/runklmrun
-
-[Service]
-Type=oneshot
-ExecStart=%h/.local/bin/runklmrun-deplacer-export

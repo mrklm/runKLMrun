@@ -1,27 +1,16 @@
-# Export de synchronisation vers le dossier Syncthing (Linux)
+# Outils de synchronisation runKLMrun
 
-Firefox enregistre le fichier de synchronisation dans les téléchargements ; une page web ne peut pas choisir un autre dossier. Ce service utilisateur systemd déplace aussitôt `runklmrun-synchro-*.json.gz` vers `~/Synchro/runklmrun/`, en retirant le suffixe « (1) » ajouté par Firefox, après un contrôle gzip. Un fichier illisible est renommé en `.invalide` et laissé sur place. Aucun autre fichier n'est touché ; la racine `~/Synchro` n'est jamais créée (elle doit contenir `.stfolder`).
+L'appli lit et écrit elle-même les fichiers de `~/Synchro/runklmrun/` (dossier synchronisé par Syncthing) :
+- dans Firefox, par le **relais local** (Inspiron, Mac) ;
+- dans la vue WebKitGTK du menu de la tablette, par la **passerelle** offerte par le menu.
 
-## Installation (par poste)
+L'ancien service qui déplaçait les exports depuis Téléchargements (`runklmrun-synchro.path`) a été retiré le 2026-12-20, une fois la synchro automatique validée sur les vrais postes. Pour le désinstaller d'un poste où il serait resté :
 
 ```sh
-install -Dm755 tools/synchro/deplacer-export.sh ~/.local/bin/runklmrun-deplacer-export
-install -Dm644 tools/synchro/runklmrun-synchro.path tools/synchro/runklmrun-synchro.service -t ~/.config/systemd/user/
+systemctl --user disable --now runklmrun-synchro.path
+rm -f ~/.config/systemd/user/runklmrun-synchro.path ~/.config/systemd/user/runklmrun-synchro.service ~/.local/bin/runklmrun-deplacer-export
 systemctl --user daemon-reload
-systemctl --user enable --now runklmrun-synchro.path
 ```
-
-Si le dossier de téléchargement ne s'appelle pas `Téléchargements` (`xdg-user-dir DOWNLOAD`), adapter `PathChanged` dans le fichier `.path` installé.
-
-## Vérification et retrait
-
-```sh
-systemctl --user status runklmrun-synchro.path
-journalctl --user -u runklmrun-synchro.service -n 20
-systemctl --user disable --now runklmrun-synchro.path   # retrait
-```
-
-Pour l'import, choisir une fois `~/Synchro/runklmrun/` dans la fenêtre de sélection : elle s'en souvient ensuite.
 
 # Relais local (synchro automatique, utilisé par l'appli depuis la v1.11.0)
 
@@ -78,5 +67,3 @@ journalctl --user -u runklmrun-attente-envoi -b -1   # après un redémarrage : 
 ```sh
 cd tools/synchro && python3 -m unittest test_runklmrun_relais test_runklmrun_attente_envoi test_runklmrun_passerelle
 ```
-
-Le service de déplacement ci-dessus devient inutile une fois l'appli branchée sur le relais (étape 7) ; il sera retiré après l'essai réel.

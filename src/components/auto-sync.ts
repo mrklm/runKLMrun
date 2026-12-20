@@ -54,6 +54,8 @@ export function createAutoSync({ relay = createLocalSyncClient(), name = SYNC_DA
   async function run(reason: SyncReason): Promise<SyncResult | undefined> {
     const device = await readSyncDevice(name).catch(() => undefined);
     if (!device) { set({ relay: 'unknown' }); return undefined; }
+    // Écran de lancement maintenu seulement si la synchronisation est activée sur ce poste.
+    if (reason === 'opening') set({ opening: true });
     if (!await relay.ping()) { set({ relay: 'absent' }); return undefined; }
     set({ relay: 'present' });
     const files = await relay.list();
@@ -96,7 +98,7 @@ export function createAutoSync({ relay = createLocalSyncClient(), name = SYNC_DA
     if (state.running) { if (reason === 'change') schedule(CHANGE_DELAY_MS); return undefined; }
     const release = acquireOperation();
     if (!release) { if (reason !== 'manual') schedule(BUSY_RETRY_MS, reason); return undefined; }
-    set({ running: true, opening: reason === 'opening', ...(reason === 'change' ? {} : { error: undefined, message: undefined }) });
+    set({ running: true, ...(reason === 'change' ? {} : { error: undefined, message: undefined }) });
     try {
       const result = await run(reason);
       if (result) set({ lastSyncAt: now().toISOString(), error: undefined,
