@@ -1,5 +1,11 @@
 # Historique des versions
 
+## v1.10.0 — 2026-12-20 — Suppression d’une sortie
+
+- Paramètres > Données > Supprimer une sortie : choix de la sortie, puis confirmation avant suppression définitive (fiche, tracé, courbes et association à une paire de chaussures).
+- Si la synchronisation entre postes est activée, la suppression est transmise aux autres postes au prochain échange.
+- Outils Linux pour la synchronisation automatique, en préparation (`tools/synchro/`) : relais local qui permet à l’appli de lire et d’écrire le dossier synchronisé, et attente à l’extinction que Syncthing ait transmis les fichiers (30 s au plus).
+
 ## v1.9.0 — 2026-12-19 — Synchronisation entre postes : import et fusion
 
 - Import du fichier d’un autre poste, avec aperçu avant application : ajouts, mises à jour, suppressions, profils créés ou supprimés.

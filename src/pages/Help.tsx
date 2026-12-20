@@ -124,7 +124,8 @@ export function Help() {
       <p>Vous n'avez pas besoin de créer un compte utilisateur pour utiliser l'application.</p>
       <p>Les suggestions du Coach et les calculs de statistiques sont réalisés localement, sans envoyer vos activités à un service externe de recommandation.</p>
       <p>L'affichage des cartes nécessite toutefois de charger un fond cartographique depuis Internet.</p>
-      <p>Une synchronisation entre plusieurs appareils est envisagée pour de futures versions, mais elle n'est pas encore disponible.</p>
+      <p>Vous pouvez synchroniser vos données entre plusieurs postes (Paramètres &gt; Données &gt; Synchronisation entre postes) : l'échange passe par un fichier déposé dans un dossier synchronisé, sans aucun serveur.</p>
+      <p>Une sortie enregistrée par erreur peut être supprimée dans Paramètres &gt; Données &gt; Supprimer une sortie, après confirmation. Si la synchronisation est activée, la suppression est transmise à vos autres postes.</p>
 
       <h2>Gratuit et open source</h2>
       <p>runKLMrun est un logiciel gratuit et open source. Son code propre est placé sous licence GNU GPL v3.0 uniquement (GPL-3.0-only). Les dépendances tierces conservent leurs licences respectives.</p>

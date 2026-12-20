@@ -1,5 +1,6 @@
 import { Backups } from '../components/Backups';
 import { SyncSettings } from '../components/SyncSettings';
+import { SessionDeletion } from '../components/SessionDeletion';
 import { Appearance } from '../components/Appearance';
 import { CoachConfiguration } from '../components/CoachConfiguration';
 import { CoachTemperamentSettings } from '../components/CoachTemperamentSettings';
@@ -31,6 +32,7 @@ export function Settings({ active = true, sessions = [] }: { active?: boolean; s
       <section aria-labelledby="settings-data-title"><h2 id="settings-data-title">Données</h2>
       <details className="panel settings-panel"><summary>Données et sauvegardes</summary>{active && <Backups />}</details>
       <details className="panel settings-panel"><summary>Synchronisation entre postes</summary>{active && <SyncSettings />}</details>
+      <details className="panel settings-panel"><summary>Supprimer une sortie</summary>{active && <SessionDeletion sessions={sessions} />}</details>
       </section>
       <section aria-labelledby="settings-app-title"><h2 id="settings-app-title">Application</h2><Appearance /></section>
       <section className="panel settings-panel" aria-labelledby="storage-title">

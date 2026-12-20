@@ -1,0 +1,14 @@
+[Unit]
+Description=À l'extinction, attendre que Syncthing ait transmis les fichiers runKLMrun (30 s au plus)
+# Arrêté avant Syncthing, puisque démarré après lui.
+After=syncthing.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/bin/python3 -I %h/.local/bin/runklmrun-attente-envoi
+TimeoutStopSec=45
+
+[Install]
+WantedBy=default.target

@@ -66,13 +66,15 @@ Constat après l'étape 5 : l'échange manuel (télécharger, déplacer, importe
 
 **Étapes**
 6. Service local (`tools/synchro/runklmrun_relais.py`) + tests Python (noms refusés, écriture atomique, absence de `.stfolder`, `Host` et origine refusés), unité systemd. Remplace le service `.path` de déplacement des téléchargements.
-7. Branchement dans l'appli (v1.10.0) : client du relais, import automatique à l'ouverture, export différé, bouton ; tests unitaires et navigateur avec un relais simulé.
+7. Branchement dans l'appli (v1.11.0) : client du relais, import automatique à l'ouverture, export différé, bouton ; tests unitaires et navigateur avec un relais simulé.
 8. Essai réel Inspiron–tablette : sortie TEST saisie sur un poste, présente sur l'autre sans aucune manipulation ; conflit volontaire.
 9. mac-taf : launchd ; Python 3 à vérifier (sur macOS, `python3` demande les outils en ligne de commande).
 
 **Moments de synchro (décidé le 2026-12-20)** : à l'ouverture de l'appli (un rafraîchissement compte comme une ouverture) pour recevoir ; après chaque modification, export différé de quelques secondes, de sorte que le fichier est déjà à jour au moment d'éteindre. Port 47615 fixe sur tous les postes.
 
-**Question ouverte** : à l'extinction d'un poste, attendre (avec une limite) que Syncthing ait transmis le fichier au NAS ?
+**À l'extinction (décidé le 2026-12-20)** : un service utilisateur attend, 30 s au plus, que Syncthing ait transmis le dossier aux appareils connectés (NAS en premier lieu) — `tools/synchro/runklmrun_attente_envoi.py`. À l'ouverture, l'écran de lancement reste affiché avec « Synchronisation en cours » pendant la lecture des fichiers des autres postes.
+
+**Suppression d'une sortie** (v1.10.0) : Paramètres > Données > Supprimer une sortie, avec confirmation ; la suppression devient une pierre tombale au prochain export, comme prévu par le modèle.
 
 ## Règles
 

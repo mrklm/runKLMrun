@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deleteDB } from 'idb';
 import { createSessionRepository } from './database';
+import { openDatabase } from './database-connection';
+import { storageChanges } from './changes';
 import type { RunningSession } from '../types/session';
 
 const databaseNames: string[] = [];
@@ -31,5 +33,30 @@ describe('stockage des sorties', () => {
     expect(await reopened.list()).toEqual([session]);
     await reopened.save({ ...session, title: 'Titre corrigé' });
     expect(await reopened.list()).toEqual([{ ...session, title: 'Titre corrigé' }]);
+  });
+
+  it('supprime une sortie avec ses détails et son association de chaussures, sans toucher aux autres', async () => {
+    const { name, repository: storage } = repository();
+    const kept: RunningSession = { id: 'gardee', title: 'Sortie gardée', date: '2026-01-02', distanceMeters: 5000, durationSeconds: 1800 };
+    const removed: RunningSession = { id: 'a-supprimer', title: 'Sortie TEST', date: '2026-01-03', distanceMeters: 1000, durationSeconds: 600 };
+    await storage.addImported(kept, { id: kept.id });
+    await storage.addImported(removed, { id: removed.id });
+    const database = await openDatabase(name);
+    await database.put('shoeAssignments', { sessionId: removed.id, shoeId: 'paire' });
+    await database.put('shoeAssignments', { sessionId: kept.id, shoeId: 'paire' });
+    database.close();
+    const committed = vi.spyOn(storageChanges, 'committed');
+
+    expect(await storage.remove!(removed.id)).toBe(true);
+
+    expect(await storage.list()).toEqual([kept]);
+    expect(await storage.getDetails(removed.id)).toBeUndefined();
+    expect(await storage.getDetails(kept.id)).toEqual({ id: kept.id });
+    const reopened = await openDatabase(name);
+    expect(await reopened.getAll('shoeAssignments')).toEqual([{ sessionId: kept.id, shoeId: 'paire' }]);
+    reopened.close();
+    expect(committed).toHaveBeenCalledWith(name, ['sessions']);
+    committed.mockRestore();
+    expect(await storage.remove!(removed.id)).toBe(false);
   });
 });

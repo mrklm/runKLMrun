@@ -39,10 +39,23 @@ systemctl --user enable --now runklmrun-relais.service
 curl -s http://127.0.0.1:47615/ping
 ```
 
+## Attente à l'extinction
+
+`runklmrun_attente_envoi.py` s'exécute quand la session se ferme : il demande à Syncthing d'examiner tout de suite `~/Synchro/runklmrun`, puis attend que les appareils connectés qui partagent le dossier (le NAS en premier lieu) aient tout reçu de ce poste. Il n'attend jamais plus de 30 secondes et ne fait jamais échouer l'extinction : un fichier non transmis partira au prochain allumage. Il lit la clé de l'API locale dans la configuration de Syncthing, sans l'afficher.
+
+```sh
+install -Dm755 tools/synchro/runklmrun_attente_envoi.py ~/.local/bin/runklmrun-attente-envoi
+install -Dm644 tools/synchro/runklmrun-attente-envoi.service -t ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now runklmrun-attente-envoi.service
+runklmrun-attente-envoi --delai 10              # essai manuel
+journalctl --user -u runklmrun-attente-envoi -b -1   # après un redémarrage : ce qui s'est passé à l'extinction
+```
+
 ## Tests
 
 ```sh
-cd tools/synchro && python3 -m unittest test_runklmrun_relais
+cd tools/synchro && python3 -m unittest test_runklmrun_relais test_runklmrun_attente_envoi
 ```
 
 Le service de déplacement ci-dessus devient inutile une fois l'appli branchée sur le relais (étape 7) ; il sera retiré après l'essai réel.
