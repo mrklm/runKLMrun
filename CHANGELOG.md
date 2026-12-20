@@ -1,5 +1,13 @@
 # Historique des versions
 
+## v1.11.0 — 2026-12-20 — Synchronisation automatique par le relais local
+
+- Si le relais local est installé sur le poste (`tools/synchro/`), la synchronisation se fait sans manipulation : à l’ouverture, les fichiers des autres postes sont lus et appliqués, et le fichier de ce poste est mis à jour quelques secondes après chaque modification.
+- Pendant la synchronisation d’ouverture, l’écran de lancement reste affiché avec « Synchronisation en cours… » (15 secondes au plus, la synchronisation se poursuit ensuite en arrière-plan).
+- Un premier raccordement ou un conflit présente l’aperçu habituel et attend votre décision ; un rappel mène aux paramètres de synchronisation.
+- Bouton « Synchroniser maintenant » et état du relais dans Paramètres > Données > Synchronisation entre postes. Sans relais, l’export et l’import manuels restent inchangés.
+- Firefox demande une fois par poste l’autorisation d’accès au réseau local.
+
 ## v1.10.0 — 2026-12-20 — Suppression d’une sortie
 
 - Paramètres > Données > Supprimer une sortie : choix de la sortie, puis confirmation avant suppression définitive (fiche, tracé, courbes et association à une paire de chaussures).

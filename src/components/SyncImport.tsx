@@ -3,6 +3,7 @@ import { acquireOperation, useOperationBusy } from './operation-guard';
 import { commitSyncImport, prepareSyncImport, type SyncImportPreview, type SyncImportReport } from '../storage/sync-import';
 import type { Resolution } from '../core/sync/ledger';
 import { syncErrorMessage } from './sync-status';
+import { autoSync, useAutoSync } from './auto-sync';
 
 const dateTime = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
@@ -17,7 +18,11 @@ export function SyncImport() {
   const busy = useOperationBusy();
   const input = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<'idle' | 'reading' | 'applying'>('idle');
-  const [preview, setPreview] = useState<SyncImportPreview>();
+  const [manualPreview, setPreview] = useState<SyncImportPreview>();
+  // Fichier lu par le relais local qui attend une décision (premier raccordement ou conflit).
+  const auto = useAutoSync(), pending = auto.pendingPreview;
+  const automatic = !manualPreview && pending !== undefined;
+  const preview = manualPreview ?? pending;
   const [choices, setChoices] = useState<Record<string, Resolution>>({});
   const [report, setReport] = useState<SyncImportReport>();
   const [error, setError] = useState('');
@@ -31,13 +36,19 @@ export function SyncImport() {
     catch (failure) { setError(syncErrorMessage(failure)); finish(); }
     finally { setPhase('idle'); }
   }
-  function cancel() { setPreview(undefined); setChoices({}); finish(); }
+  function cancel() { setPreview(undefined); setChoices({}); finish(); if (automatic) autoSync.settlePending(false); }
   async function apply() {
     if (!preview) return;
+    if (automatic) { const unlock = acquireOperation(); if (!unlock) return; release.current = unlock; }
     setPhase('applying'); setError('');
-    try { setReport(await commitSyncImport(preview, choices)); setPreview(undefined); setChoices({}); }
+    let applied = false;
+    try { setReport(await commitSyncImport(preview, choices)); setPreview(undefined); setChoices({}); applied = true; }
     catch (failure) { setError(syncErrorMessage(failure)); setPreview(undefined); }
-    finally { setPhase('idle'); finish(); }
+    finally {
+      setPhase('idle'); finish();
+      // Après la décision, la synchronisation reprend : autres fichiers, puis mise à jour du fichier de ce poste.
+      if (automatic) autoSync.settlePending(applied);
+    }
   }
 
   const allChosen = preview?.conflicts.every(conflict => choices[conflict.key]) ?? false;
@@ -51,7 +62,7 @@ export function SyncImport() {
     {phase === 'reading' && <p role="status">Lecture et vérification du fichier…</p>}
     {preview && <section className="sync-preview" aria-labelledby="sync-preview-title">
       <h4 id="sync-preview-title">Aperçu de la synchronisation</h4>
-      <p>Fichier de « {from} », exporté le {dateTime(preview.document.exportedAt)}.</p>
+      <p>Fichier de « {from} », exporté le {dateTime(preview.document.exportedAt)}{automatic ? ', lu automatiquement dans le dossier synchronisé' : ''}.</p>
       {preview.firstJoin && <p className="notice">Premier raccordement : ce poste n’a pas encore de données et adopte celles de « {from} ».
         {preview.removedEmptyProfiles.length > 0 && ` Le profil vide de ce poste (${preview.removedEmptyProfiles.map(p => `« ${p.displayName} »`).join(', ')}) sera retiré.`}</p>}
       {nothing ? <p>Ce poste est déjà à jour : rien à appliquer.</p> : <ul>
@@ -81,7 +92,7 @@ export function SyncImport() {
     {report && <div role="status">
       <p>{reportText(report)}</p>
       {report.warnings.map(warning => <p key={warning}>{warning}</p>)}
-      {report.needsExport && <p className="notice">Exportez maintenant le fichier de ce poste pour transmettre vos choix et vos modifications à l’autre poste.</p>}
+      {report.needsExport && auto.relay !== 'present' && <p className="notice">Exportez maintenant le fichier de ce poste pour transmettre vos choix et vos modifications à l’autre poste.</p>}
     </div>}
     {error && <p role="alert">{error}</p>}
   </div>;

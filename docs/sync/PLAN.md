@@ -66,7 +66,7 @@ Constat après l'étape 5 : l'échange manuel (télécharger, déplacer, importe
 
 **Étapes**
 6. Service local (`tools/synchro/runklmrun_relais.py`) + tests Python (noms refusés, écriture atomique, absence de `.stfolder`, `Host` et origine refusés), unité systemd. Remplace le service `.path` de déplacement des téléchargements.
-7. Branchement dans l'appli (v1.11.0) : client du relais, import automatique à l'ouverture, export différé, bouton ; tests unitaires et navigateur avec un relais simulé.
+7. Branchement dans l'appli (v1.11.0) : client du relais (`src/storage/sync-relay.ts`), orchestration (`src/components/auto-sync.ts`) : import automatique à l'ouverture sous l'écran de lancement, export 5 s après une modification (ou dès que l'onglet est masqué), bouton « Synchroniser maintenant » ; aperçu présenté pour un premier raccordement ou un conflit. Un poste jamais raccordé n'exporte pas seul (sauf sur demande s'il est le premier). Le relais n'est contacté que si la synchronisation est activée. Tests unitaires (deux postes simulés) et test navigateur avec relais simulé. ✅
 8. Essai réel Inspiron–tablette : sortie TEST saisie sur un poste, présente sur l'autre sans aucune manipulation ; conflit volontaire.
 9. mac-taf : launchd ; Python 3 à vérifier (sur macOS, `python3` demande les outils en ligne de commande).
 

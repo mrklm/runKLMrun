@@ -8,13 +8,14 @@ export function Branding() {
     </span>
   </a>;
 }
-export function SplashScreen() {
-  return <div className="splash-screen" role="status" aria-label="Bienvenue dans runKLMrun">
+export function SplashScreen({ message }: { message?: string }) {
+  return <div className={`splash-screen${message ? ' splash-busy' : ''}`} role="status" aria-label={message ?? 'Bienvenue dans runKLMrun'}>
     <div className="splash-window">
     <div className="splash-photo">
       <img src={`${import.meta.env.BASE_URL}images/logo.jpg`} alt="runKLMrun : coureur en mouvement" />
       <span className="splash-version">{appVersion}</span>
     </div>
+    {message && <p className="splash-message">{message}</p>}
     </div>
   </div>;
 }

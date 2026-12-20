@@ -680,6 +680,9 @@ summary { cursor:pointer; }
 .splash-version { position:absolute; right:40px; bottom:3px; color:rgba(255,255,255,.8); font-size:15px; font-weight:700; line-height:1; text-align:right; }
 @keyframes splash-dismiss { 0%, 95% { opacity:1; } 100% { opacity:0; } }
 @media(prefers-reduced-motion:reduce) { .splash-screen { animation:none; } }
+/* Synchronisation d'ouverture : l'écran reste visible jusqu'à la fin, avec un message. */
+.splash-screen.splash-busy { animation:none; }
+.splash-message { position:absolute; inset-inline:-40px; top:calc(100% + 12px); margin:0; color:#fff; font-weight:700; text-align:center; text-shadow:0 1px 3px rgb(0 0 0 / 70%); }
 @media(max-width:640px) {
   .site-header { gap:8px; }
   .site-header .brand { gap:4px; padding:4px; }

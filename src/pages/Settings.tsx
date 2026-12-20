@@ -8,11 +8,15 @@ import { CoachProfile } from '../components/CoachProfile';
 import { Shoes } from '../components/Shoes';
 import { Training } from './Training';
 import { RunnerProfiles } from '../components/RunnerProfiles';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useAutoSync } from '../components/auto-sync';
 import type { RunningSession } from '../types/session';
 
 export function Settings({ active = true, sessions = [] }: { active?: boolean; sessions?: RunningSession[] }) {
   const [storageOpen, setStorageOpen] = useState(false);
+  // Un fichier reçu attend une décision : la section de synchronisation s'ouvre d'elle-même.
+  const pendingSync = useAutoSync().pendingPreview !== undefined, syncPanel = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { if (pendingSync && syncPanel.current) syncPanel.current.open = true; }, [pendingSync]);
   return (
     <>
       <header className="page-heading"><h1>Paramètres</h1></header>
@@ -31,7 +35,7 @@ export function Settings({ active = true, sessions = [] }: { active?: boolean; s
       </section>
       <section aria-labelledby="settings-data-title"><h2 id="settings-data-title">Données</h2>
       <details className="panel settings-panel"><summary>Données et sauvegardes</summary>{active && <Backups />}</details>
-      <details className="panel settings-panel"><summary>Synchronisation entre postes</summary>{active && <SyncSettings />}</details>
+      <details ref={syncPanel} className="panel settings-panel"><summary>Synchronisation entre postes</summary>{active && <SyncSettings />}</details>
       <details className="panel settings-panel"><summary>Supprimer une sortie</summary>{active && <SessionDeletion sessions={sessions} />}</details>
       </section>
       <section aria-labelledby="settings-app-title"><h2 id="settings-app-title">Application</h2><Appearance /></section>

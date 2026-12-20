@@ -17,6 +17,7 @@ import { isProfileActive, readProfileRegistry, replacementProfile, subscribeProf
 import { operationBusy, useOperationBusy } from './components/operation-guard';
 import { SyncReminder } from './components/SyncReminder';
 import { startSyncTracking } from './storage/sync-tracking';
+import { autoSync, useAutoSync } from './components/auto-sync';
 import type { RunnerProfile } from './types/runner-profile';
 import { sessionIdFromPath } from './core/analysis/session-detail';
 import type { RunningSession } from './types/session';
@@ -52,6 +53,9 @@ export function App() {
   const [profiles, setProfiles] = useState<RunnerProfile[]>([]);
   const [profileError, setProfileError] = useState(false);
   const [selecting, setSelecting] = useState(false);
+  const profilesReady = Boolean(profile);
+  // Synchronisation automatique (relais local), une fois par page, après l'ouverture des profils.
+  useEffect(() => profilesReady ? autoSync.start() : undefined, [profilesReady]);
   useEffect(() => { let active = true; void bootstrapProfiles().then(result => { if (active) { setProfiles(result.state.profiles.filter(isProfileActive)); setProfile(result.active); } }, () => { if (active) setProfileError(true); }); return () => { active = false; }; }, []);
   useEffect(() => {
     let active=true, running=false, dirty=false;
@@ -81,10 +85,16 @@ function ProfileSelect({ profiles, profile, selecting, selectActiveProfile }: { 
 }
 function AppContent({ database, profiles, selecting, selectActiveProfile }: { database: string; profiles: RunnerProfile[]; selecting: boolean; selectActiveProfile: (id: string) => Promise<void> }) {
   const [showSplash, setShowSplash] = useState(true);
+  const [splashLimit, setSplashLimit] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setShowSplash(false), 3000);
-    return () => window.clearTimeout(timer);
+    // Une synchronisation lente ne bloque pas l'accès : elle se poursuit en arrière-plan.
+    const limit = window.setTimeout(() => setSplashLimit(true), 15000);
+    return () => { window.clearTimeout(timer); window.clearTimeout(limit); };
   }, []);
+  const sync = useAutoSync();
+  const syncingAtOpening = sync.opening && sync.relay === 'present' && !splashLimit;
+  const splashVisible = showSplash || syncingAtOpening;
   const route = useSyncExternalStore(subscribe, getPath);
   const path = ['/historique', '/statistiques', '/courses/historique'].includes(route) ? '/courses' : route;
   const isSession = path.startsWith('/seance/');
@@ -137,8 +147,8 @@ function AppContent({ database, profiles, selecting, selectActiveProfile }: { da
   const needsData = path === '/chaussures' || path === '/entrainement' || path === '/parametres' || isSession || path === '/' || path === '/courses';
   return (
     <>
-    {showSplash && <SplashScreen />}
-    <div className="app-shell" {...(showSplash ? { inert: true } : {})}>
+    {splashVisible && <SplashScreen message={syncingAtOpening ? 'Synchronisation en cours…' : undefined} />}
+    <div className="app-shell" {...(splashVisible ? { inert: true } : {})}>
       <a href="#main-content" className="skip-link" onClick={(event) => { event.preventDefault(); mainRef.current?.focus(); }}>Aller au contenu</a>
       <header className="site-header">
         <Branding />
