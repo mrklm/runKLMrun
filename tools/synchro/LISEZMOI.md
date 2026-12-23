@@ -49,6 +49,17 @@ Dans le programme hôte, juste après la création de la vue web (`self.web = We
             print("Passerelle runKLMrun indisponible :", erreur, file=sys.stderr)
 ```
 
+Au début de la méthode qui quitte la page (retour au menu, avant `load_uri("about:blank")`), pour laisser runKLMrun finir l'envoi de ses modifications (5 s au plus ; sans effet pour les autres pages) :
+
+```python
+        try:
+            import runklmrun_passerelle
+            if runklmrun_passerelle.retenir_sortie(self.web, lambda: self.revenir_menu(_bouton)):
+                return
+        except Exception as erreur:
+            print("Passerelle runKLMrun : retour immédiat", erreur)
+```
+
 ## Attente à l'extinction
 
 `runklmrun_attente_envoi.py` s'exécute quand la session se ferme : il demande à Syncthing d'examiner tout de suite `~/Synchro/runklmrun`, puis attend que les appareils connectés qui partagent le dossier (le NAS en premier lieu) aient tout reçu de ce poste. Il n'attend jamais plus de 30 secondes et ne fait jamais échouer l'extinction : un fichier non transmis partira au prochain allumage. Il lit la clé de l'API locale dans la configuration de Syncthing, sans l'afficher.
@@ -60,6 +71,17 @@ systemctl --user daemon-reload
 systemctl --user enable --now runklmrun-attente-envoi.service
 runklmrun-attente-envoi --delai 10              # essai manuel
 journalctl --user -u runklmrun-attente-envoi -b -1   # après un redémarrage : ce qui s'est passé à l'extinction
+```
+
+Sur macOS, pas d'attente possible : la fermeture de session arrête Syncthing en même temps que les services (essai du 2026-12-23). Un fichier écrit juste avant l'extinction part au prochain allumage du Mac.
+
+## macOS (mac-taf)
+
+Relais seulement, en LaunchAgent (`fr.klm.runklmrun-relais`), journal dans `~/Library/Logs/runklmrun/`. Python 3 vient des outils de ligne de commande (`xcode-select --install`).
+
+```sh
+sh tools/synchro/macos/installer-macos.sh            # installe ou met à jour
+sh tools/synchro/macos/installer-macos.sh --retirer  # retire
 ```
 
 ## Tests

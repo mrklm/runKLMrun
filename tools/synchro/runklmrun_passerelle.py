@@ -20,6 +20,11 @@ Messages (texte JSON) et réponses (texte JSON) :
     {"op": "read", "name": n}               -> {"data": <base64>}
     {"op": "write", "name": n, "data": b64} -> {"ok": true, "name": n, "size": taille}
     erreur                                  -> {"error": message, "status": code}
+
+Avant de quitter la page runKLMrun (retour au menu), le programme hôte appelle :
+    if runklmrun_passerelle.retenir_sortie(vue_web, suite):
+        return      # suite() sera appelée une fois l'envoi terminé (5 s au plus)
+La page termine alors l'envoi de ses modifications en attente avant d'être remplacée.
 """
 import base64
 import binascii
@@ -94,4 +99,52 @@ def installer(view, root=None):
     if not manager.register_script_message_handler_with_reply(HANDLER, None):
         return False
     manager.connect('script-message-with-reply-received::' + HANDLER, received)
+    return True
+
+
+SORTIE_DELAI_MS = 5000
+SORTIE_SCRIPT = 'if (window.runklmrunAvantSortie) await window.runklmrunAvantSortie(); return true;'
+_sorties = {}
+
+
+def retenir_sortie(view, suite, delai_ms=SORTIE_DELAI_MS):
+    """Retient la sortie de la page runKLMrun le temps de son dernier envoi.
+
+    Renvoie False (rien à attendre) si la page affichée n'est pas runKLMrun ou si la sortie
+    est déjà en cours de reprise ; sinon True, et `suite()` est appelée une seule fois, à la
+    fin de l'envoi ou après `delai_ms` au plus.
+    """
+    key = id(view)
+    state = _sorties.get(key)
+    if state == 'reprise':
+        del _sorties[key]
+        return False
+    if state == 'attente':
+        return True
+    if not allowed_page(view.get_uri()):
+        return False
+    from gi.repository import GLib
+    _sorties[key] = 'attente'
+
+    def reprendre(*_args):
+        if _sorties.get(key) != 'attente':
+            return False
+        _sorties[key] = 'reprise'
+        suite()
+        _sorties.pop(key, None)
+        return False
+
+    def fini(source, result, *_args):
+        try:
+            source.call_async_javascript_function_finish(result)
+        except Exception as error:  # noqa: BLE001 — la sortie ne doit jamais rester bloquée
+            sys.stderr.write('Passerelle runKLMrun : envoi avant sortie interrompu {!r}\n'.format(error))
+        reprendre()
+
+    GLib.timeout_add(delai_ms, reprendre)
+    try:
+        view.call_async_javascript_function(SORTIE_SCRIPT, -1, None, None, None, None, fini)
+    except Exception as error:  # noqa: BLE001
+        sys.stderr.write('Passerelle runKLMrun : sortie immédiate {!r}\n'.format(error))
+        GLib.idle_add(reprendre)
     return True

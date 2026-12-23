@@ -120,6 +120,19 @@ describe('synchronisation automatique par le relais local', () => {
     expect(await titles()).toEqual(['Sortie A']);
   });
 
+  it('avant de quitter la page, l’envoi en cours est attendu jusqu’au fichier écrit', async () => {
+    const tablet = await connectedPair();
+    const before = folder.get('runklmrun-synchro-tablette.json.gz');
+    await repository().save({ id: 'tcx:b', title: 'Sortie B (tablette)', date: recent, durationSeconds: 1200, distanceMeters: 3000 });
+    await touched();
+    void tablet.synchronize('change');
+    expect(tablet.getState().running).toBe(true);
+    await tablet.settle();
+    expect(tablet.getState().running).toBe(false);
+    expect(folder.get('runklmrun-synchro-tablette.json.gz')).not.toBe(before);
+    await tablet.settle(); // rien en attente : réponse immédiate
+  });
+
   it('conflit : l’aperçu attend un choix, sans rien appliquer', async () => {
     const tablet = await connectedPair();
     await repository().save({ id: 'tcx:a', title: 'Sortie A (tablette)', date: recent, durationSeconds: 1800, distanceMeters: 5000 });

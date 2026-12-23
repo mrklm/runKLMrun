@@ -1,5 +1,11 @@
 # Historique des versions
 
+## v1.13.1 — 2026-12-23 — Synchro plus rapide après une modification
+
+- Le fichier de synchronisation de ce poste est écrit 1 s après une modification (au lieu de 5 s), et aussitôt quand la page est quittée ou Firefox fermé : une modification suivie d’une extinction part à temps.
+- Tablette : le menu attend la fin de l’envoi (5 s au plus) avant de revenir au menu.
+- Outils : installeur macOS (relais seulement, l’attente à l’extinction n’y est pas possible) ; journal du relais horodaté.
+
 ## v1.13.0 — 2026-12-20 — Mode tablette
 
 - Paramètres, en bas de page : « Mode tablette », réglage propre à l’appareil. Boutons, listes, cases et titres de section plus grands ; une section s’ouvre d’un simple toucher n’importe où sur son cadre.

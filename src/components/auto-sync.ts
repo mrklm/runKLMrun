@@ -12,7 +12,7 @@ import { acquireOperation } from './operation-guard';
 /**
  * Synchronisation automatique par le relais local : à l'ouverture, les fichiers des autres postes
  * sont lus et appliqués sans question ; après une modification, le fichier de ce poste est
- * réexporté quelques secondes plus tard. La personne n'intervient que pour un premier
+ * réexporté une seconde plus tard, ou aussitôt si la page est quittée. La personne n'intervient que pour un premier
  * raccordement ou un conflit : l'aperçu habituel lui est alors présenté.
  * Sans relais (ou sans autorisation de Firefox), rien ne change : export et import manuels.
  */
@@ -31,7 +31,9 @@ export interface AutoSyncState {
 }
 export interface SyncResult { imported: number; added: number; modified: number; deleted: number; exported: boolean; skipped: string[] }
 
-const CHANGE_DELAY_MS = 5000;
+// Court : une modification suivie d'une extinction ou d'un retour au menu doit partir à temps.
+const CHANGE_DELAY_MS = 1000;
+const EXIT_WAIT_MS = 4500;
 const BUSY_RETRY_MS = 3000;
 const PROFILE_PREFIX = 'runklmrun-user-';
 
@@ -121,11 +123,24 @@ export function createAutoSync({ relay = createLocalSyncClient(), name = SYNC_DA
     timer = setTimeout(() => { timer = undefined; const next = scheduled; scheduled = 'change'; void synchronize(next); }, delay);
   }
   function flush() { if (timer !== undefined) { clearTimeout(timer); timer = undefined; const next = scheduled; scheduled = 'change'; void synchronize(next); } }
+  /** Envoi prévu lancé tout de suite, puis attente de la fin de la synchronisation (au plus `limit`). */
+  function settle(limit = EXIT_WAIT_MS): Promise<void> {
+    flush();
+    if (!state.running) return Promise.resolve();
+    return new Promise(resolve => {
+      const done = () => { clearTimeout(guard); stop(); resolve(); };
+      const guard = setTimeout(done, limit);
+      const listener = () => { if (!state.running && timer === undefined) done(); };
+      listeners.add(listener);
+      const stop = () => { listeners.delete(listener); };
+    });
+  }
 
   return {
     getState: () => state,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     synchronize,
+    settle,
     /** Décision prise (ou abandonnée) sur l'aperçu en attente ; relance la synchronisation pour les autres fichiers. */
     settlePending(applied: boolean) {
       set({ pendingPreview: undefined });
@@ -144,7 +159,17 @@ export function createAutoSync({ relay = createLocalSyncClient(), name = SYNC_DA
       // Onglet masqué ou fermé : l'export prévu part tout de suite (au mieux).
       const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
       document.addEventListener('visibilitychange', onHide);
-      return () => { started = false; stopStorage(); stopRegistry(); document.removeEventListener('visibilitychange', onHide); if (timer !== undefined) clearTimeout(timer); };
+      // Page quittée ou Firefox fermé, sans passage en arrière-plan.
+      window.addEventListener('pagehide', flush);
+      // Appelé par le menu de la tablette avant de remplacer la page (voir runklmrun_passerelle.py).
+      const host = window as Window & { runklmrunAvantSortie?: () => Promise<void> };
+      host.runklmrunAvantSortie = () => settle();
+      return () => {
+        started = false; stopStorage(); stopRegistry();
+        document.removeEventListener('visibilitychange', onHide); window.removeEventListener('pagehide', flush);
+        delete host.runklmrunAvantSortie;
+        if (timer !== undefined) clearTimeout(timer);
+      };
     },
   };
 }

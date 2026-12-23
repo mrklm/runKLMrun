@@ -59,5 +59,49 @@ class BridgeTest(unittest.TestCase):
         self.assertFalse((self.root / 'runklmrun').exists())
 
 
+class FakeView:
+    def __init__(self, uri, finish_error=None):
+        self.uri, self.finish_error, self.scripts = uri, finish_error, []
+
+    def get_uri(self):
+        return self.uri
+
+    def call_async_javascript_function(self, script, _length, _arguments, _world, _source, _cancellable, callback):
+        self.scripts.append(script)
+        self.callback = callback
+
+    def call_async_javascript_function_finish(self, _result):
+        if self.finish_error:
+            raise self.finish_error
+        return True
+
+
+class ExitHoldTest(unittest.TestCase):
+    def test_autre_page_sort_tout_de_suite(self):
+        calls = []
+        self.assertFalse(passerelle.retenir_sortie(FakeView('https://mrklm.github.io/clocklm/'), lambda: calls.append(1)))
+        self.assertEqual(calls, [])
+
+    def test_runklmrun_termine_son_envoi_puis_sort_une_fois(self):
+        view, calls = FakeView('https://mrklm.github.io/runKLMrun/#/'), []
+        def suite():
+            calls.append(1)
+            # Le programme hôte rappelle sa sortie : elle n'est plus retenue.
+            self.assertFalse(passerelle.retenir_sortie(view, suite))
+        self.assertTrue(passerelle.retenir_sortie(view, suite))
+        self.assertIn('runklmrunAvantSortie', view.scripts[0])
+        self.assertTrue(passerelle.retenir_sortie(view, suite))  # second appui pendant l'attente
+        self.assertEqual(len(view.scripts), 1)
+        view.callback(view, object())
+        view.callback(view, object())  # réponse tardive : ignorée
+        self.assertEqual(calls, [1])
+
+    def test_erreur_de_la_page_ne_bloque_pas_la_sortie(self):
+        view, calls = FakeView('https://mrklm.github.io/runKLMrun/', RuntimeError('page fermée')), []
+        self.assertTrue(passerelle.retenir_sortie(view, lambda: calls.append(1)))
+        view.callback(view, object())
+        self.assertEqual(calls, [1])
+
+
 if __name__ == '__main__':
     unittest.main()

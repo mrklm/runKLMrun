@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+import time
 import threading
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -140,7 +141,7 @@ def make_handler(store, origins):
         protocol_version = 'HTTP/1.1'
 
         def log_message(self, format, *args):
-            sys.stderr.write('{} {}\n'.format(self.command, format % args))
+            sys.stderr.write('{} {} {}\n'.format(time.strftime('%Y-%m-%d %H:%M:%S'), self.command, format % args))
 
         def origin(self):
             return self.headers.get('Origin')
