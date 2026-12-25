@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './helpers/protected-test';
+import { blockLocalRelay, expect, test, type Page } from './helpers/protected-test';
 import { activeDatabase } from './helpers/active-database';
 
 async function openSync(page: Page, deviceName: string) {
@@ -30,8 +30,10 @@ async function importFile(page: Page, path: string) {
 }
 
 test('deux postes : premier raccordement de la tablette, puis sortie TEST renvoyée à l’Inspiron', async ({ browser }) => {
-  const inspiron = await (await browser.newContext()).newPage();
-  const tablette = await (await browser.newContext()).newPage();
+  const inspironContext = await browser.newContext(), tabletContext = await browser.newContext();
+  await blockLocalRelay(inspironContext); await blockLocalRelay(tabletContext);
+  const inspiron = await inspironContext.newPage();
+  const tablette = await tabletContext.newPage();
   await openSync(inspiron, 'Inspiron');
   await addSession(inspiron, 'synthetic-a', 'Sortie synthétique A');
   const first = await exportFile(inspiron);

@@ -21,6 +21,8 @@ export interface AutoSyncState {
   /** `unknown` tant que la synchronisation n'est pas activée ou pas encore essayée. */
   relay: 'unknown' | 'present' | 'absent';
   running: boolean;
+  /** Le relais a déjà répondu sur cet appareil : son absence devient alors anormale (Firefox qui bloque, service arrêté). */
+  relayKnown: boolean;
   /** Synchronisation d'ouverture en cours : l'écran de lancement reste affiché. */
   opening: boolean;
   /** Fichier d'un autre poste qui attend une décision (premier raccordement ou conflit). */
@@ -36,6 +38,10 @@ const CHANGE_DELAY_MS = 1000;
 const EXIT_WAIT_MS = 4500;
 const BUSY_RETRY_MS = 3000;
 const PROFILE_PREFIX = 'runklmrun-user-';
+/** Réglage de l'appareil (comme le thème), jamais sauvegardé ni synchronisé. */
+export const RELAY_KNOWN_KEY = 'runklmrun.relais-connu';
+function readRelayKnown() { try { return globalThis.localStorage?.getItem(RELAY_KNOWN_KEY) === 'oui'; } catch { return false; } }
+function rememberRelay() { try { globalThis.localStorage?.setItem(RELAY_KNOWN_KEY, 'oui'); } catch { /* Pour cette visite seulement. */ } }
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
 export function syncResultText(result: SyncResult) {
@@ -47,7 +53,7 @@ export function syncResultText(result: SyncResult) {
 
 export function createAutoSync({ relay = createLocalSyncClient(), name = SYNC_DATABASE_NAME, appVersion = __APP_VERSION__, now = () => new Date() }:
   { relay?: RelayClient; name?: string; appVersion?: string; now?: () => Date } = {}) {
-  let state: AutoSyncState = { relay: 'unknown', running: false, opening: false };
+  let state: AutoSyncState = { relay: 'unknown', relayKnown: readRelayKnown(), running: false, opening: false };
   const listeners = new Set<() => void>();
   const set = (patch: Partial<AutoSyncState>) => { state = { ...state, ...patch }; listeners.forEach(listener => listener()); };
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -59,7 +65,8 @@ export function createAutoSync({ relay = createLocalSyncClient(), name = SYNC_DA
     // Écran de lancement maintenu seulement si la synchronisation est activée sur ce poste.
     if (reason === 'opening') set({ opening: true });
     if (!await relay.ping()) { set({ relay: 'absent' }); return undefined; }
-    set({ relay: 'present' });
+    if (!state.relayKnown) rememberRelay();
+    set({ relay: 'present', relayKnown: true });
     const files = await relay.list();
     const own = exchangeFileName(device.deviceName);
     const others = files.filter(file => file.name !== own);

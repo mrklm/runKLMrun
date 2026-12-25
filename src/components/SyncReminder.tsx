@@ -15,6 +15,12 @@ export function SyncReminder() {
     <p>Le fichier de « {sync.pendingPreview.document.device.deviceName} » attend votre décision ({sync.pendingPreview.firstJoin ? 'premier raccordement' : 'éléments modifiés sur les deux postes'}).</p>
     <a className="button" href="#/parametres">Ouvrir les paramètres de synchronisation</a>
   </div>;
+  // Relais déjà utilisé sur cet appareil mais injoignable : sans ce bandeau, on croirait la synchronisation active.
+  const unreachable = sync.relay === 'absent' && sync.relayKnown;
+  if (unreachable) return <div className="sync-reminder" role="region" aria-label="Synchronisation entre postes">
+    <p role="alert"><strong>Synchronisation impossible : le relais local de ce poste ne répond pas.</strong> Si Firefox bloque l’accès au réseau local pour ce site, autorisez-le (icône à gauche de l’adresse), puis rechargez la page. Sinon, vérifiez que le relais est lancé sur ce poste. Vos modifications sont conservées et partiront dès que le relais répondra.</p>
+    <button type="button" className="button" onClick={() => window.location.reload()}>Recharger la page</button>
+  </div>;
   // Avec le relais local, l'export est automatique : le rappel ne sert qu'en cas d'échec.
   const automatic = sync.relay === 'present' && !sync.error;
   if ((automatic || !status.pending.length) && !result) return null;

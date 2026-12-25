@@ -74,6 +74,7 @@ Constat après l'étape 5 : l'échange manuel (télécharger, déplacer, importe
     - une modification faite juste avant de revenir au menu de la tablette, ou d'éteindre le Mac, ne partait qu'à l'ouverture suivante : l'export attendait 5 s et la page était remplacée ou fermée avant. Export désormais 1 s après une modification, et aussitôt à la sortie de page (`pagehide`) ; le menu de la tablette attend la fin de l'envoi (5 s au plus, `retenir_sortie`) avant de revenir au menu.
     - macOS arrête Syncthing en même temps que les services à la fermeture de session : pas d'attente d'envoi sur le Mac, le fichier part au prochain allumage.
     - journal du relais horodaté.
+11. Relais injoignable (2026-12-23, v1.13.2) : Firefox avait enregistré l'accès au réseau local comme bloqué sur l'Inspiron et le Mac, et l'appli se taisait. Bandeau explicite quand le relais, déjà vu sur l'appareil, ne répond plus. Les tests navigateur ne joignent plus jamais le vrai relais.
 
 **Moments de synchro (décidé le 2026-12-20)** : à l'ouverture de l'appli (un rafraîchissement compte comme une ouverture) pour recevoir ; après chaque modification, export différé d'une seconde (aussitôt si la page est quittée), de sorte que le fichier est déjà à jour au moment d'éteindre. Port 47615 fixe sur tous les postes.
 

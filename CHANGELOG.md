@@ -1,5 +1,10 @@
 # Historique des versions
 
+## v1.13.2 — 2026-12-23 — Relais injoignable signalé
+
+- Si le relais local a déjà fonctionné sur cet appareil mais ne répond plus (accès au réseau local bloqué par Firefox, service arrêté), un bandeau l’indique, avec la marche à suivre et un bouton « Recharger la page ». Les modifications restent conservées.
+- Tests navigateur : le vrai relais local du poste est toujours injoignable, y compris dans les contextes créés par un test.
+
 ## v1.13.1 — 2026-12-23 — Synchro plus rapide après une modification
 
 - Le fichier de synchronisation de ce poste est écrit 1 s après une modification (au lieu de 5 s), et aussitôt quand la page est quittée ou Firefox fermé : une modification suivie d’une extinction part à temps.

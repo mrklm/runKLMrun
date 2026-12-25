@@ -15,3 +15,6 @@ test-results/
 playwright-report/
 .vitest/
 __pycache__/
+
+# Brief local de la synchro multiposte (réseau et postes de Klm) : jamais publié.
+/BRIEF-SYNCHRO-runKLMrun.md
